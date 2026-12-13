@@ -53,6 +53,13 @@ const C = buildChef(scene, P.ropa);
 // el mesero que se lleva el plato (solo se ve su brazo: camisa blanca, chaleco negro)
 const waiter = new Arm(scene, -1, new THREE.MeshStandardMaterial({ color: '#f5f5f2', roughness: .7 }), .36, .36, skin); waiter.visible = false;
 const CHEF_A = V(0, 0, -.66);
+{ const neon = canvasTex(1024, 384, g => { g.textAlign = 'center';
+    const glow = (txt, y, font, col) => { g.font = font; g.shadowColor = col; for (const b of [40, 20, 8]) { g.shadowBlur = b; g.fillStyle = col; g.fillText(txt, 512, y); } g.shadowBlur = 0; g.fillStyle = '#fff8f0'; g.fillText(txt, 512, y); };
+    glow('RedKid', 200, '800 170px Unbounded', P.c); glow(P.letrero || 'COCINA', 320, '800 80px Unbounded', P.bandera[0] === '#ffffff' ? P.a : (P.a)); });
+  const sign = add(new THREE.PlaneGeometry(.9, .34), new THREE.MeshBasicMaterial({ map: neon, transparent: true, toneMapped: false }), -.42, 2.0, -1.68, scene, false);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: P.c, transparent: true, opacity: .35, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.set(-.42, 2.0, -1.66); halo.scale.set(1.5, .7, 1); scene.add(halo);
+  const nl = new THREE.PointLight(P.c, .6, 1.6); nl.position.set(-.42, 2.0, -1.4); scene.add(nl);
+  add(new THREE.BoxGeometry(4.2, .012, .012), new THREE.MeshBasicMaterial({ color: P.a, toneMapped: false }), 0, .872, .497, scene, false); }
 
 // ---------- ticket ----------
 const tTex = ticketTexture(ORDEN.orden);
@@ -81,7 +88,7 @@ torts.position.set(-.13, COUNTER_Y, .44);
 const raw = [0, 1, 2].map(i => { const m = new THREE.Mesh(organicSlab(.12, .016, .075, i * 3.1), meatMatReal()); m.castShadow = m.receiveShadow = true; scene.add(m); return m; });
 const crowd = [0, 1, 2, 3, 4, 5].map(i => { const m = new THREE.Mesh(organicSlab(.11, .014, .07, i * 5.3 + 1), meatMatReal()); m.castShadow = true; scene.add(m); return m; });
 const good = [0, 1].map(i => { const m = new THREE.Mesh(organicSlab(.12, .015, .075, i * 2.2 + 7), meatMatReal()); m.castShadow = true; scene.add(m); return m; });
-const chopped = chunks(scene, 60, '#8a3516', .011, .2, 3, { flat: true }); const panBits = chunks(scene, 70, '#8a3516', .011, .22, 11, { flat: true });
+const chopped = chunks(scene, 60, '#6a2810', .011, .2, 3, { flat: true }); const panBits = chunks(scene, 70, '#8a3516', .011, .22, 11, { flat: true });
 chopped.children.forEach(b => b.material = b.material); panBits.children.forEach(b => b.position.y = rnd(b.position.x * 99) * .008);
 // emplatado
 const PLATE = V(-.3, COUNTER_Y, .16);
@@ -211,7 +218,7 @@ window.render = function (t) {
     const cut = prog(u, .2, 2.2);
     good.forEach((m, i) => { m.visible = cut < .5 + i * .5; m.material.color.copy(MEAT_SEAR); m.position.set(BOARD.x - .03 + i * .1, BOARD.y + .038, BOARD.z + .03); m.rotation.set(0, Math.PI / 2 + .2, 0); m.scale.set(1, 1, 1 - cut * .8); });
     chopped.visible = true; chopped.position.set(BOARD.x - .08, BOARD.y + .036, BOARD.z + .03);
-    chopped.children.forEach((b, i) => { b.visible = i < cut * 70; b.material.color.set('#7a2c12'); });
+    chopped.children.forEach((b, i) => { b.visible = i < cut * 70; b.material.color.set('#6a2810'); });
     const chop = Math.abs(Math.sin(u * 14)) * (u < 2.3 ? 1 : 0);
     const kp = V(BOARD.x - .02 + Math.sin(u * 3) * .03, BOARD.y + .035 + chop * .06, BOARD.z + .04);
     kn.visible = true; kn.position.copy(kp); kn.rotation.set(0, .25, chop * .25);
@@ -328,7 +335,7 @@ function paper(x, y, w, h, zig = true) {
 function txt(s, x, y, font, color, align = 'left', stroke = 0) { o2.font = font; o2.textAlign = align; o2.textBaseline = 'alphabetic'; if (stroke) { o2.lineJoin = 'round'; o2.lineWidth = stroke; o2.strokeStyle = 'rgba(0,0,0,.85)'; o2.strokeText(s, x, y); } o2.fillStyle = color; o2.fillText(s, x, y); }
 const stepOf = { adobo: ['01', 'ADOBO', 'MARINATE'], error: ['02', 'A LA PLANCHA', 'SEAR'], plancha: ['02', 'A LA PLANCHA', 'SEAR'], pica: ['03', 'PICA Y REDORA', 'CHOP & SEAR'], redora: ['03', 'PICA Y REDORA', 'CHOP & SEAR'], plato: ['04', 'EMPLATA', 'PLATE IT'] };
 function overlay(t, name, u, D) {
-  o2.drawImage(glc, 0, 0);
+  o2.filter = 'saturate(1.22) contrast(1.07)'; o2.drawImage(glc, 0, 0); o2.filter = 'none';
   // viñeta y grano suaves
   const vg = o2.createRadialGradient(W / 2, H * .48, H * .28, W / 2, H * .5, H * .78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); o2.fillStyle = vg; o2.fillRect(0, 0, W, H);
   const fin = name === 'fin';
@@ -433,17 +440,27 @@ function overlay(t, name, u, D) {
     o2.fillStyle = P.c; o2.beginPath(); o2.roundRect(-290, -50, 580, 100, 50); o2.fill(); txt('SÍGUEME · FOLLOW', 0, 15, '800 40px Unbounded', '#fff', 'center'); o2.restore();
     const e = ease(prog(u, 2.2, 2.6)); o2.save(); o2.globalAlpha = e; paper(W / 2 - 230, 1690, 460, 80); txt('PRÓXIMA ORDEN #08 → ?', W / 2, 1742, '600 30px "IBM Plex Mono"', INK, 'center'); o2.restore();
   }
-  // subtítulos palabra a palabra
+  // subtítulos palabra a palabra — regla 60-30-10: blanco (60), color del país en ingredientes (30), acento en lo importante (10)
+  const norm = w => w.toLowerCase().replace(/[¿?¡!.,:…]/g, '');
+  const KW = ORDEN.palabras || {}, kwCol = w => (KW.c || []).includes(norm(w)) ? '#ff4b3e' : (KW.oro || []).includes(norm(w)) ? '#ffd23f' : (KW.a || []).includes(norm(w)) ? P.a : '#fff';
   if (!fin) for (const [i, l] of ORDEN.voz.entries()) {
     const d = TIEMPOS ? TIEMPOS[i] : l.texto.split(' ').length * .36; if (t < l.t || t > l.t + d + .35) continue;
-    const words = l.texto.split(' '), cur = Math.floor(clamp((t - l.t) / d, 0, .999) * words.length);
-    o2.font = '62px "Archivo Black"'; const lines = [[]]; let wsum = 0;
-    for (const w of words) { const ww = o2.measureText(w + ' ').width; if (wsum + ww > 880 && lines[lines.length - 1].length) { lines.push([]); wsum = 0; } lines[lines.length - 1].push(w); wsum += ww; }
-    let idx = 0; lines.forEach((ln, li) => { const full = o2.measureText(ln.join(' ')).width; let x = W / 2 - full / 2; const y = 1560 + li * 76;
-      for (const w of ln) { const on = idx === cur; txt(w, x, y, '62px "Archivo Black"', on ? YEL : '#fff', 'left', 12); x += o2.measureText(w + ' ').width; idx++; } });
+    const words = l.texto.split(' '), cur = Math.floor(clamp((t - l.t) / d, 0, .999) * words.length), wt = ((t - l.t) / d * words.length) % 1;
+    o2.font = '64px "Archivo Black"'; const lines = [[]]; let wsum = 0;
+    for (const w of words) { const ww = o2.measureText(w + ' ').width; if (wsum + ww > 860 && lines[lines.length - 1].length) { lines.push([]); wsum = 0; } lines[lines.length - 1].push(w); wsum += ww; }
+    let idx = 0; lines.forEach((ln, li) => { const full = o2.measureText(ln.join(' ')).width; let x = W / 2 - full / 2; const y = 1560 + li * 80;
+      for (const w of ln) { const ww = o2.measureText(w).width, on = idx === cur && t < l.t + d;
+        if (on) { const pop = 1 + .12 * Math.sin(Math.min(1, wt * 3) * Math.PI); o2.save(); o2.translate(x + ww / 2, y - 22); o2.scale(pop, pop); o2.rotate(-.03);
+          o2.fillStyle = kwCol(w) === '#fff' ? P.c : kwCol(w); o2.beginPath(); o2.roundRect(-ww / 2 - 14, -46, ww + 28, 80, 16); o2.fill();
+          txt(w, -ww / 2, 22, '64px "Archivo Black"', kwCol(w) === '#ffd23f' || kwCol(w) === '#ffffff' ? INK : '#fff', 'left', 0); o2.restore(); }
+        else txt(w, x, y, '64px "Archivo Black"', kwCol(w), 'left', 12);
+        x += o2.measureText(w + ' ').width; idx++; } });
   }
-  // cortes: destello blanco corto entre planos
-  for (const s of SH) { const dt = t - s[1]; if (s[1] > 0 && dt >= 0 && dt < .12) { o2.fillStyle = `rgba(255,255,255,${(1 - dt / .12) * .5})`; o2.fillRect(0, 0, W, H); } }
+  // barra de progreso de la orden (arriba) con la bandera: retiene hasta el final
+  if (!fin) { o2.fillStyle = 'rgba(255,255,255,.18)'; o2.fillRect(0, 0, W, 12); o2.save(); o2.beginPath(); o2.rect(0, 0, W * clamp(t / (SH[SH.length - 1][1])), 12); o2.clip(); flag(0, 0, W, 12); o2.restore(); }
+  // cortes: barrido con los colores de la bandera (3 franjas que cruzan la pantalla)
+  for (const s of SH) { const dt = t - s[1]; if (s[1] > 0 && dt >= -.1 && dt < .14) { const q = (dt + .1) / .24;
+      P.bandera.forEach((c, i) => { const x = lerp(-W * .5, W * 1.5, clamp(q * 1.25 - i * .12)); o2.save(); o2.translate(x, H / 2); o2.rotate(.18); o2.fillStyle = c; o2.globalAlpha = .9; o2.fillRect(-90, -H, 180, H * 2); o2.restore(); }); } }
 }
 window.ready = true;
 </script></body></html>

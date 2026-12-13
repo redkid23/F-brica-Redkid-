@@ -169,5 +169,42 @@
       49.8,
       55.2
     ]
-  ]
+  ],
+  "palabras": {
+    "a": [
+      "tacos",
+      "pastor",
+      "espaldilla",
+      "cerdo",
+      "chiles",
+      "achiote",
+      "piña",
+      "tortillas",
+      "tortilla",
+      "cilantro",
+      "cebolla",
+      "carne",
+      "adobo",
+      "nevera"
+    ],
+    "c": [
+      "gris",
+      "llena",
+      "no",
+      "existe",
+      "exigente",
+      "otras"
+    ],
+    "oro": [
+      "secreto",
+      "taquería",
+      "redórala",
+      "servicio",
+      "oído",
+      "merito",
+      "comentarios",
+      "sígueme",
+      "caliente"
+    ]
+  }
 }

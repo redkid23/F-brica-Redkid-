@@ -55,3 +55,10 @@ Producción: `python3 tools/voz3d.py engine3d/ordenes/X.json out/voz.wav out/tie
   Ideas para las siguientes: se quema la primera arepa, se corta la salsa, se pasa la pasta, olvida la sal y la Mesa 4 lo nota.
 - **Zoom dramático a la cara** de RedKid (susto, gota de sudor, la música se corta en seco) y estallidos de cómic con los colores del país.
 - Los chistes nunca se burlan de una nacionalidad ni usan estereotipos: el humor sale de la cocina y de la Mesa 4.
+
+### Regla de color 60-30-10 (para llamar la atención)
+- **60 % neutro**: la cocina (blanco, negro, acero). Descansa la vista.
+- **30 % color del país**: tira LED, letrero de neón "RedKid · TAQUERÍA/TRATTORIA/AREPERA", ingredientes en los subtítulos.
+- **10 % acento**: rojo para errores/peligro, dorado para secretos y momentos clave (¡Oído!, ¡Servicio!, sígueme).
+- La palabra que se está diciendo salta con un recuadro de color; las palabras clave se definen en `palabras` del JSON de la orden.
+- Cortes con barrido de la bandera, barra de progreso con la bandera arriba y la imagen un poco más saturada para que la comida "salte".
