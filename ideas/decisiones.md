@@ -13,3 +13,4 @@
 | 2026-12-13 | Tacos al pastor: frase final **"¡QUÉ CHIDO!"** | Mexicana, nueva y de 11 caracteres; "¡ÓRALE, QUÉ CHIDO!" pasaba de 14 |
 | 2026-12-13 | Tacos al pastor: salsa fuera de los 9 ingredientes; cebolla y cilantro por separado | Límite de 9 casillas; se reutilizan iconos ya hechos |
 | 2026-12-13 | Corte: **espaldilla** de cerdo — confirmado por el creador | Él trabaja en cocina: es la autoridad (MENTE.md) |
+| 2026-12-13 | Calendario semana 14/12: **arepa lunes, tacos miércoles, alfredo viernes**, 7 pm ET | Los 3 están listos; 3 videos/semana (MENTE.md). Se alternan países (Venezuela → México) y se cierra con el italiano |

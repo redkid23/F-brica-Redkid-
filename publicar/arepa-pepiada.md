@@ -10,7 +10,7 @@
 
 **Título YouTube Shorts:** Chef italiano hace arepa reina pepiada 🇻🇪
 
-**Cuándo:** miércoles 7:00 pm (hora del este). Busca en la app un audio latino en tendencia.
+**Cuándo:** lunes 14/12, 7:00 pm (hora del este). Busca en la app un audio latino en tendencia.
 
 **Guion de voz (opcional)**
 - 0–4 s: "¿Un chef italiano haciendo arepas? ¡Mamma mia, vamos!"
