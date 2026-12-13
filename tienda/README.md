@@ -22,6 +22,47 @@ Confírmalas con los precios reales del proveedor antes de lanzar.
 **Impresión bajo pedido** (Printful o Printify): no compras stock. Cuando alguien paga, el proveedor
 fabrica y envía el producto con tu marca. Cero inventario, cero riesgo de quedarte con cajas.
 
+## Utensilios (dropshipping clásico desde almacén en EE. UU.)
+El utensilio se vende con la receta: "la receta está en el video, el budare en el link de la bio".
+| Producto | Precio | Costo estimado (producto + envío EE. UU.) | Ganancia aprox. |
+|---|---|---|---|
+| Prensa de tortillas de hierro 8" | $34.90 | $14–18 | ~$15–19 |
+| Budare de hierro 10,5" (sale en el video de la arepa) | $39.90 | $16–20 | ~$18–22 |
+| Rallador de queso giratorio | $24.90 | $7–10 | ~$14–17 |
+| Termómetro de cocina | $19.90 | $4–7 | ~$12–15 |
+| Picadora de cuerda | $22.90 | $6–9 | ~$13–16 |
+| Set de 5 espátulas de silicona | $24.90 | $7–10 | ~$14–17 |
+| Pinzas de chef 12" | $14.90 | $3–5 | ~$9–11 |
+| Aceitera en spray de vidrio | $16.90 | $4–6 | ~$10–12 |
+| Afilador de cuchillos | $17.90 | $4–6 | ~$11–13 |
+
+**Ojo:** los costos son **estimaciones de mercado**, no cotizaciones. Antes de vender, busca cada producto
+en el catálogo de CJ Dropshipping (o Zendrop / Spocket), filtra por **almacén en EE. UU.** (llega en 3–7 días
+en vez de 7–15 desde China) y apunta el costo real. Si un producto no está en almacén de EE. UU., cámbialo por otro.
+Pide **una muestra de cada uno** para ti: así compruebas la calidad y de paso lo grabas en un video.
+Las ganancias no incluyen anuncios: con anuncios pagados, los productos de menos de $20 casi no dejan ganancia
+y conviene venderlos como "añádelo a tu pedido" junto a otro.
+
+## Cómo funcionan Printful y Printify (el merch del chef)
+Los dos hacen **impresión bajo pedido**: tú pones el diseño, ellos fabrican y envían cuando alguien compra.
+1. Creas la cuenta gratis y eliges un producto en blanco (delantal, taza, camiseta...).
+2. Subes el diseño (el chef o el logo RK) y lo colocas en el producto. Te enseñan una foto de cómo queda.
+3. Pones tu precio de venta. Ellos te dicen el costo, y la diferencia es tu ganancia.
+4. Un cliente compra en tu tienda y te paga a ti el precio completo.
+5. A ellos se les cobra el costo **automáticamente de tu tarjeta** y fabrican y envían en 2–7 días con tu marca.
+   El cliente nunca ve que es Printful o Printify.
+
+| | Printful | Printify |
+|---|---|---|
+| Quién fabrica | Sus propias fábricas | Una red de imprentas que eliges tú |
+| Calidad | Más pareja | Depende de la imprenta |
+| Precio | Algo más caro | Algo más barato |
+| Plan gratis | Sí | Sí |
+| Mejor para | Empezar sin sorpresas | Exprimir el margen |
+
+**Recomendación:** empieza con **Printful**. Es más caro por pieza, pero la calidad no falla y todo sale de un solo sitio.
+Un pedido de delantal + taza llega en un paquete. En Printify, si cada cosa es de una imprenta distinta, pagas dos envíos.
+
 ## Paso a paso para abrirla (≈ 1 tarde)
 1. **Stripe** (gratis, cobra ~2,9% + 30¢ por venta): crea la cuenta en stripe.com. En *Payment Links*
    crea un enlace por producto y pégalo en el campo `pay` de cada producto en `index.html`.

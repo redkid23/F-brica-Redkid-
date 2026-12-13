@@ -16,3 +16,5 @@
 | 2026-12-13 | Calendario semana 14/12: **arepa lunes, tacos miércoles, alfredo viernes**, 7 pm ET | Los 3 están listos; 3 videos/semana (MENTE.md). Se alternan países (Venezuela → México) y se cierra con el italiano |
 | 2026-12-13 | Tienda **RedKid Shop**: merch del chef + recetario digital, en USD para EE. UU. | Vende la marca que ya construyen los videos; el recetario no tiene costo de fabricación |
 | 2026-12-13 | Tienda: impresión bajo pedido (Printful/Printify) y cobro con Stripe; Shopify solo si se quiere automatizar | Cero inventario y cero gasto fijo para empezar; el creador abre las cuentas (dinero suyo) |
+| 2026-12-13 | Tienda: 9 utensilios de cocina por dropshipping, solo de **almacén en EE. UU.** | Llegan en 3–7 días en vez de 7–15; se venden con las recetas de los videos |
+| 2026-12-13 | Merch con **Printful** antes que Printify | Calidad más pareja y un solo envío por pedido; Printify si luego se quiere más margen |
