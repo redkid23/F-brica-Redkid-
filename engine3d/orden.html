@@ -12,7 +12,7 @@ html,body{margin:0;background:#000}canvas{display:block}#gl{display:none}</style
 <script type="module">
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { buildKitchen, ticketTexture, makeTicket, organicSlab, meatMat, pan, board, knife, bowl, plate, tortilla, pineSlice, chile, bits, softTex, add, rnd, COUNTER_Y, M, canvasTex } from './kitchen.js';
+import { buildKitchen, ticketTexture, makeTicket, organicSlab, meatMat, meatMatReal, chunks, cilantro, limeWedge, tortillaReal, trashBin, pan, board, knife, bowl, plate, tortilla, pineSlice, chile, bits, softTex, add, rnd, COUNTER_Y, M, canvasTex } from './kitchen.js';
 import { buildChef, Arm, face, reach, setGrip, skin } from './character.js';
 import { pais } from './paises.js';
 
@@ -57,6 +57,9 @@ const CHEF_A = V(0, 0, -.66);
 // ---------- ticket ----------
 const tTex = ticketTexture(ORDEN.orden);
 const tPrintTex = tTex.clone(); tPrintTex.needsUpdate = true;
+// tickets de broma de la mesa 4 (se imprimen a mitad de la orden y al final)
+const tYaMero = ticketTexture({ ...ORDEN.orden, items: ['¿¡YA MERO!?'], notas: ['tengo hambre', 'atte: mesa 4'] });
+const tOtras = ticketTexture({ ...ORDEN.orden, num: '08', items: ['3x TACOS PASTOR', '¡OTRA VEZ!'], notas: ['estaban buenísimos'] });
 const tPrintGeo = new THREE.PlaneGeometry(.11, .19); tPrintGeo.translate(0, .095, 0);
 const tPrint = new THREE.Mesh(tPrintGeo, new THREE.MeshStandardMaterial({ map: tPrintTex, roughness: .9, side: THREE.DoubleSide })); scene.add(tPrint);
 const ticket = makeTicket(tTex); scene.add(ticket);
@@ -72,23 +75,24 @@ const BWL = V(-.44, COUNTER_Y, .43); const bw = bowl(scene, '#8e1f10'); bw.g.pos
 const chiles = new THREE.Group(); scene.add(chiles); for (let i = 0; i < 4; i++) { const c = chile(chiles, i); c.position.set((i % 2) * .05, .016, i * .035); }
 chiles.position.set(-.64, COUNTER_Y, .34);
 const pines = [0, 1].map(i => { const p = pineSlice(scene); return p; });
-const torts = new THREE.Group(); scene.add(torts); for (let i = 0; i < 6; i++) { const t = tortilla(torts); t.position.y = .002 + i * .0045; t.rotation.y = i; }
+const torts = new THREE.Group(); scene.add(torts); for (let i = 0; i < 6; i++) { const t = tortillaReal(torts); t.position.y = .002 + i * .0042 - .006; t.rotation.y = i; }
 torts.position.set(-.13, COUNTER_Y, .44);
 // carne: 3 filetes crudos (mise en place / adobo), 6 en la sartén (error), 2 bien hechos
-const raw = [0, 1, 2].map(i => { const m = new THREE.Mesh(organicSlab(.12, .016, .075, i * 3.1), meatMat()); m.castShadow = m.receiveShadow = true; scene.add(m); return m; });
-const crowd = [0, 1, 2, 3, 4, 5].map(i => { const m = new THREE.Mesh(organicSlab(.11, .014, .07, i * 5.3 + 1), meatMat()); m.castShadow = true; scene.add(m); return m; });
-const good = [0, 1].map(i => { const m = new THREE.Mesh(organicSlab(.12, .015, .075, i * 2.2 + 7), meatMat()); m.castShadow = true; scene.add(m); return m; });
-const chopped = bits(scene, 70, '#7a2c12', .016, .2, 3); const panBits = bits(scene, 70, '#7a2c12', .016, .22, 11);
+const raw = [0, 1, 2].map(i => { const m = new THREE.Mesh(organicSlab(.12, .016, .075, i * 3.1), meatMatReal()); m.castShadow = m.receiveShadow = true; scene.add(m); return m; });
+const crowd = [0, 1, 2, 3, 4, 5].map(i => { const m = new THREE.Mesh(organicSlab(.11, .014, .07, i * 5.3 + 1), meatMatReal()); m.castShadow = true; scene.add(m); return m; });
+const good = [0, 1].map(i => { const m = new THREE.Mesh(organicSlab(.12, .015, .075, i * 2.2 + 7), meatMatReal()); m.castShadow = true; scene.add(m); return m; });
+const chopped = chunks(scene, 60, '#8a3516', .011, .2, 3, { flat: true }); const panBits = chunks(scene, 70, '#8a3516', .011, .22, 11, { flat: true });
 chopped.children.forEach(b => b.material = b.material); panBits.children.forEach(b => b.position.y = rnd(b.position.x * 99) * .008);
 // emplatado
 const PLATE = V(-.3, COUNTER_Y, .16);
 const pl = plate(scene); pl.position.copy(PLATE);
-const pTorts = [0, 1, 2].map(i => { const a = i / 3 * Math.PI * 2 + .5; const t = tortilla(pl); t.position.set(Math.cos(a) * .07, .014 + i * .002, Math.sin(a) * .07); return t; });
+const pTorts = [0, 1, 2].map(i => { const a = i / 3 * Math.PI * 2 + .5; const g = new THREE.Group(); pl.add(g); tortillaReal(g); const t2 = tortillaReal(g); t2.position.set(.004, .003, .003); g.position.set(Math.cos(a) * .07, .008 + i * .002, Math.sin(a) * .07); return g; });
 const tops = pTorts.map((t, i) => ({
-  meat: bits(pl, 16, '#80301a', .014, .075, i * 31), pine: bits(pl, 6, '#f0b83a', .012, .06, i * 17 + 5),
-  onion: bits(pl, 8, '#f6f3ea', .008, .065, i * 13 + 9), cil: bits(pl, 12, '#3f9a3a', .006, .07, i * 7 + 2) }));
+  meat: chunks(pl, 16, '#7e2e12', .01, .07, i * 31, { flat: true }), pine: chunks(pl, 6, '#f2bf3c', .008, .055, i * 17 + 5, { rough: .2, coat: .9 }),
+  onion: chunks(pl, 9, '#f2efe4', .005, .06, i * 13 + 9, { rough: .15, coat: 1, alpha: .85 }), cil: cilantro(pl, 14, .065, i * 7 + 2) }));
 tops.forEach((tp, i) => { const a = i / 3 * Math.PI * 2 + .5; Object.values(tp).forEach((g, k) => { g.position.set(Math.cos(a) * .07, .022 + k * .006 + i * .002, Math.sin(a) * .07); }); });
-const limes = [0, 1].map(i => { const l = add(new THREE.SphereGeometry(.024, 20, 12, 0, Math.PI), new THREE.MeshPhysicalMaterial({ color: '#7cc142', roughness: .3, clearcoat: .7 }), 0, 0, 0, pl); l.rotation.set(-Math.PI / 2, 0, i * 1.2); l.scale.setScalar(.7); return l; });
+const limes = [0, 1].map(i => { const l = limeWedge(pl); l.rotation.set(0, i * 2.2 + .4, 0); return l; });
+const flyPine = pineSlice(scene); const bin = trashBin(scene); bin.position.set(-1.42, 0, .72);
 // vapor y chispas
 const mkSprite = (c, o) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: c, transparent: true, opacity: o, depthWrite: false, blending: c === '#ffffff' ? THREE.NormalBlending : THREE.AdditiveBlending })); scene.add(s); return s; };
 const steam = Array.from({ length: 14 }, () => mkSprite('#ffffff', .2));
@@ -97,9 +101,7 @@ const sparks = Array.from({ length: 24 }, () => mkSprite('#ffb347', 1));
 const povL = new Arm(scene, 1), povR = new Arm(scene, -1);
 
 // ---------- planos (timeline) ----------
-const SH = [
-  ['print', 0, 3.8], ['take', 3.8, 8.6], ['mise', 8.6, 13], ['adobo', 13, 17.5], ['error', 17.5, 20.3], ['plancha', 20.3, 24],
-  ['pica', 24, 26.6], ['redora', 26.6, 29], ['plato', 29, 33.5], ['servicio', 33.5, 37.5], ['mesero', 37.5, 40.3], ['fin', 40.3, ORDEN.total + .2]];
+const SH = ORDEN.planos;
 const shotAt = t => SH.find(s => t < s[2]) || SH[SH.length - 1];
 const TIEMPOS = window.TIEMPOS || null;   // duraciones reales de la voz (las inyecta el render)
 
@@ -109,12 +111,12 @@ function pov(on) { povL.visible = povR.visible = on; }
 function povArms(tl, tr, gl = .25, gr = .25, aimL = V(0, -.7, 1), aimR = V(0, -.7, 1), rollL = 0, rollR = 0) {
   povL.solve(camPt(-.24, -.5, .02), tl, V(1, -1, .2), aimL, gl, rollL); povR.solve(camPt(.24, -.5, .02), tr, V(-1, -1, .2), aimR, gr, rollR);
 }
-const MEAT_RAW = new THREE.Color('#f0a090'), MEAT_ADOBO = new THREE.Color('#b8281a'), MEAT_SEAR = new THREE.Color('#6e2410'), MEAT_GRAY = new THREE.Color('#9a8a82');
+const MEAT_RAW = new THREE.Color('#ffffff'), MEAT_ADOBO = new THREE.Color('#d8361e'), MEAT_SEAR = new THREE.Color('#7a2a10'), MEAT_GRAY = new THREE.Color('#b9aca5');
 
 window.render = function (t) {
   const [name, s0, s1] = shotAt(t), u = t - s0, D = s1 - s0, k = u / D;
   // ---- estado por defecto ----
-  waiter.visible = false; C.root.visible = true; C.root.position.copy(CHEF_A); C.root.rotation.set(0, 0, 0); C.head.rotation.set(0, 0, 0); pov(false);
+  waiter.visible = false; camera.rotation.z = 0; C.root.visible = true; C.root.position.copy(CHEF_A); C.root.rotation.set(0, 0, 0); C.head.rotation.set(0, 0, 0); pov(false);
   tPrint.visible = false; ticket.visible = false; kn.visible = false;
   raw.forEach(m => m.visible = false); crowd.forEach(m => m.visible = false); good.forEach(m => m.visible = false); pines.forEach(p => p.visible = false);
   chopped.visible = panBits.visible = false; pl.visible = false; brd.visible = true; chiles.visible = torts.visible = bw.g.visible = false;
@@ -128,9 +130,10 @@ window.render = function (t) {
   // voz → boca
   for (const [i, l] of ORDEN.voz.entries()) { const d = TIEMPOS ? TIEMPOS[i] : l.texto.split(' ').length * .36; if (t > l.t && t < l.t + d) talk = .25 + .55 * Math.abs(Math.sin(t * 13 + i)) * (Math.sin(t * 3.1) > -.6 ? 1 : .3); }
   // ticket: posición de impresión
-  const fPrint = clamp(prog(t, .6, 3.2));
-  tPrintTex.repeat.set(1, Math.max(.001, fPrint)); tPrintTex.offset.set(0, 1 - fPrint);
-  tPrint.scale.set(1, Math.max(.001, fPrint), 1); tPrint.position.copy(K.slot); tPrint.rotation.set(-.12 - fPrint * .1, 0, 0);
+  const setPrint = (tex, f) => { tPrint.material.map = tex; tex.repeat.set(1, Math.max(.001, f)); tex.offset.set(0, 1 - f);
+    tPrint.scale.set(1, Math.max(.001, f), 1); tPrint.position.copy(K.slot); tPrint.rotation.set(-.12 - f * .1, 0, 0); };
+  setPrint(tPrintTex, clamp(prog(t, .6, 3.2)));
+  flyPine.visible = false; let shock = 0, sweat = 0, blinkX = 0;
 
   if (name === 'print') {
     tPrint.visible = true;
@@ -193,6 +196,7 @@ window.render = function (t) {
         m.material.color.copy(MEAT_ADOBO).lerp(MEAT_SEAR, fl > .5 ? .75 : prog(u, 0, 1.2) * .35); });
       pines.forEach((p, i) => { const q = prog(u, 2.4 + i * .2, 2.8 + i * .2); p.visible = q > 0; p.position.set(PAN.x + (i ? .02 : -.05), PAN.y + .02 + (1 - easeBack(q)) * .2, PAN.z + .1); p.scale.setScalar(.9); p.rotation.set(0, i, 0);
         p.userData.mat.color.set('#f3c440').lerp(new THREE.Color('#c98a26'), prog(u, 2.8, 3.7) * .6); });
+      { const q = prog(u, D - .55, D); if (q > 0) { flyPine.visible = true; flyPine.position.set(PAN.x + .02 + q * .25, PAN.y + .03 + Math.sin(q * Math.PI * .8) * .35, PAN.z + .08 + q * .5); flyPine.rotation.set(q * 9, 0, q * 5); } }
       sparks.forEach((s, i) => { s.visible = true; const ph = (t * 1.6 + rnd(i)) % 1; s.position.set(PAN.x + (rnd(i + 3) - .5) * .24, PAN.y + .02 + ph * .09 * (1 + rnd(i)), PAN.z + (rnd(i + 5) - .5) * .2); s.scale.setScalar(.012); s.material.opacity = 1 - ph; });
       steam.forEach((s, i) => { if (i > 5) return; s.visible = true; const ph = (t * .45 + i / 6) % 1; s.position.set(PAN.x + Math.sin(i * 3.1) * .08, PAN.y + .03 + ph * .3, PAN.z); s.scale.setScalar(.06 + ph * .18); s.material.opacity = Math.sin(Math.PI * ph) * .14; });
     } else {
@@ -219,12 +223,12 @@ window.render = function (t) {
     const fall = (g, a) => { const q = prog(u, a, a + .35); g.visible = q > 0; g.children.forEach((b, i) => b.position.y = (1 - easeOut(clamp(q * 1.4 - rnd(i) * .4))) * .15); };
     pTorts.forEach((tt, i) => { const q = prog(u, .1 + i * .15, .4 + i * .15); tt.visible = q > 0; tt.position.y = .014 + i * .002 + (1 - easeOut(q)) * .1; });
     tops.forEach((tp, i) => { fall(tp.meat, .8 + i * .3); fall(tp.pine, 1.9 + i * .15); fall(tp.onion, 2.5 + i * .15); fall(tp.cil, 3.0 + i * .15); });
-    limes.forEach((l, i) => { const q = easeBack(prog(u, 3.5 + i * .12, 3.8 + i * .12)); l.visible = q > 0; l.scale.setScalar(Math.max(.001, q * .7)); l.position.set(i ? .11 : -.02, .02, i ? -.06 : -.12); });
+    limes.forEach((l, i) => { const q = easeBack(prog(u, 3.5 + i * .12, 3.8 + i * .12)); l.visible = q > 0; l.scale.setScalar(Math.max(.001, q)); l.position.set(i ? .12 : -.03, .012, i ? -.05 : -.125); });
   }
   if (name === 'servicio' || name === 'mesero' || name === 'fin') {
     pl.visible = true; brd.visible = false; ticket.visible = true;
     pTorts.forEach(tt => tt.visible = true); tops.forEach(tp => Object.values(tp).forEach(g => { g.visible = true; g.children.forEach(b => b.position.y = 0); }));
-    limes.forEach((l, i) => { l.visible = true; l.scale.setScalar(.7); });
+    limes.forEach((l, i) => { l.visible = true; l.scale.setScalar(1); l.position.set(i ? .12 : -.03, .012, i ? -.05 : -.125); });
     const onPass = V(K.pass.x - .02, K.pass.y + .015, K.pass.z + .02);
     if (name === 'servicio') {
       C.root.position.set(.7, 0, -.68);
@@ -268,13 +272,44 @@ window.render = function (t) {
       setCam(V(lerp(.1, .2, k), lerp(1.55, 1.62, k), lerp(2.6, 2.4, ease(k))), V(.15, 1.5, -.5), 40);
     }
   }
+  // ---- ¡se cae la piña! ----
+  if (name === 'caida') {
+    C.root.visible = false; brd.visible = false;
+    const land = V(-1.02, .006, .78), q = prog(u, 0, .45);
+    flyPine.visible = true; flyPine.scale.setScalar(1);
+    if (q < 1) { flyPine.position.set(lerp(-.95, land.x, q), lerp(.75, land.y, q * q), lerp(.62, land.z, q)); flyPine.rotation.set(q * 8, 0, q * 4); }
+    else { const b = prog(u, .45, .8); flyPine.position.copy(land).add(V(b * .04, Math.sin(b * Math.PI) * .05, b * .02)); flyPine.rotation.set(b < 1 ? Math.PI * (1 - b) * .4 : 0, .3, 0); }
+    const shake = u > .44 && u < .6 ? Math.sin(u * 140) * .01 : 0;
+    setCam(V(-.72 + shake, .24, 1.28), V(-1.04, .07, .72), 38);
+  }
+  if (name === 'cara' || (name === 'otra' && u >= 1.4)) {
+    brd.visible = false; C.root.position.copy(CHEF_A);
+    const uu = name === 'otra' ? u - 1.4 : u;
+    const z = easeOut(prog(uu, 0, .18)), sh = uu < .3 ? Math.sin(uu * 120) * .004 * (1 - uu / .3) : 0;
+    setCam(V(.03 + sh, 1.68, .26), V(0, 1.63, -.66), lerp(52, name === 'otra' ? 24 : 27, z));
+    camera.rotation.z += sh * 3;
+    if (name === 'cara') { shock = 1 - prog(uu, 1.6, 2.0) * .6; sweat = prog(uu, .2, 1.6); C.head.rotation.set(-.05, uu > 1.0 ? Math.sin((uu - 1) * 14) * .22 * (1 - prog(uu, 1, 1.9)) : 0, 0); }
+    else { blinkX = .55; C.head.rotation.set(.05, 0, 0); if (uu > .2 && uu < .9) C.eyes[0].userData.brow.rotation.z = -.1 + Math.sin(uu * 60) * .15; }
+    tgL = restL.clone(); tgR = restR.clone();
+  }
+  if (name === 'yamero' || (name === 'otra' && u < 1.4)) {
+    const f = name === 'yamero' ? clamp(prog(u, .15, 1.2)) : clamp(prog(u, .1, 1.1));
+    setPrint(name === 'yamero' ? tYaMero : tOtras, f); tPrint.visible = true;
+    const jitter = f > 0 && f < 1 ? Math.sin(t * 90) * .002 : 0;
+    setCam(V(.56 + jitter, 1.61, .48), V(.43, 1.62, -.16), lerp(34, 28, ease(prog(u, 0, 1.4))));
+    ticket.visible = true; ticket.position.copy(name === 'yamero' ? RAIL : K.spike.clone().add(V(0, 0, .095))); ticket.rotation.set(name === 'yamero' ? 0 : -Math.PI / 2, 0, name === 'yamero' ? 0 : .3);
+    if (name === 'yamero') { C.root.position.copy(CHEF_A); C.head.rotation.set(0, .55, 0); look = [1, .3]; }
+  }
+  if (name === 'cara' || name === 'otra') if (name === 'cara' || u >= 1.4) { ticket.visible = false; }
   // brazos del chef
   if (C.root.visible) {
     reach(C, C.armL, tgL, V(1, -1, -.3), aimL, gL, 0); reach(C, C.armR, tgR, V(-1, -1, -.3), aimR, gR, 0);
     if (ticket.visible && name === 'take' && u >= 1.15 && u < 3.6) { const hp = C.armL.hand.getWorldPosition(V(0, 0, 0)); ticket.position.copy(hp).add(V(0, .03, .03)); ticket.rotation.set(-.1, -.15, .05); }
     if (name === 'servicio' && u > 2.2 && u < 3.1) { const hp = C.armL.hand.getWorldPosition(V(0, 0, 0)); ticket.position.copy(hp).add(V(0, -.02, .02)); }
   }
-  face(C, { talk, smile: 1, blink, look, brows: talk > .4 ? .6 : 0 });
+  C.torso.scale.set(1 + Math.sin(t * 2.6) * .012, 1, .7 + Math.sin(t * 2.6) * .01);
+  C.head.rotation.x += Math.sin(t * 1.3) * .03 + (talk > .3 ? Math.sin(t * 7) * .02 : 0); C.head.rotation.z += Math.sin(t * .9) * .025; C.root.rotation.y += Math.sin(t * .5) * .04;
+  face(C, { talk, smile: 1, blink: Math.max(blink, blinkX), look, brows: talk > .4 ? .6 : 0, shock, sweat });
   C.root.position.y += Math.sin(t * 2.4) * .004;
 
   renderer.render(scene, camera);
@@ -311,8 +346,27 @@ function overlay(t, name, u, D) {
     const a = ease(prog(u, .2, .7)); o2.save(); o2.globalAlpha = a;
     o2.fillStyle = RED; o2.beginPath(); o2.roundRect(W / 2 - 210, 260, 420, 76, 38); o2.fill();
     txt('● NUEVA ORDEN', W / 2, 312, '800 36px Unbounded', '#fff', 'center'); o2.restore();
-    txt('NEW ORDER', W / 2, 380, '600 30px "IBM Plex Mono"', 'rgba(255,255,255,' + a * .8 + ')', 'center');
+    const b = easeBack(prog(u, 1.2, 1.6)); o2.save(); o2.translate(W / 2, 1180); o2.scale(b, b); o2.rotate(-.04);
+    txt('MESA 4', 0, 0, '800 120px Unbounded', YEL, 'center', 16); txt('LA MÁS EXIGENTE', 0, 80, '58px "Archivo Black"', '#fff', 'center', 12);
+    txt('the toughest table in the house', 0, 130, '600 28px "IBM Plex Mono"', '#fff', 'center', 6); o2.restore();
   }
+  // estallido de cómic para los chistes
+  const burst = (x, y, sc, rot, l1, l2, col, tcol = INK) => { o2.save(); o2.translate(x, y); o2.scale(sc, sc); o2.rotate(rot); o2.shadowColor = 'rgba(0,0,0,.45)'; o2.shadowBlur = 30;
+    o2.fillStyle = col; o2.beginPath(); for (let i = 0; i < 28; i++) { const r = i % 2 ? 300 : 360, a = i / 28 * Math.PI * 2; o2.lineTo(Math.cos(a) * r * 1.35, Math.sin(a) * r * .62); } o2.closePath(); o2.fill(); o2.shadowBlur = 0;
+    o2.strokeStyle = INK; o2.lineWidth = 8; o2.stroke(); txt(l1, 0, l2 ? -10 : 22, '800 64px Unbounded', tcol, 'center'); if (l2) txt(l2, 0, 66, '52px "Archivo Black"', tcol, 'center'); o2.restore(); };
+  if (name === 'caida' && u > .5) {
+    burst(W / 2, 640, easeBack(prog(u, .5, .8)) * .95, -.05, '¿REGLA DE LOS', '5 SEGUNDOS?', YEL);
+    const c = Math.max(0, 5 - Math.floor((u - .85) / .2)); if (u > .85) { o2.save(); o2.fillStyle = 'rgba(15,15,18,.85)'; o2.beginPath(); o2.roundRect(W / 2 - 130, 880, 260, 150, 30); o2.fill();
+      txt(`0:0${c}`, W / 2, 985, '600 90px "IBM Plex Mono"', c <= 2 ? '#ff5a4f' : '#fff', 'center'); o2.restore(); }
+  }
+  if (name === 'cara' && u > 1.0) {
+    const q = prog(u, 1.0, 1.25), sc = lerp(2.4, 1, easeOut(q)); o2.save(); o2.globalAlpha = Math.min(1, q * 2); o2.translate(W / 2, 1230); o2.rotate(-.1); o2.scale(sc, sc);
+    o2.fillStyle = 'rgba(251,250,245,.95)'; o2.beginPath(); o2.roundRect(-360, -110, 720, 220, 18); o2.fill(); o2.strokeStyle = ERR; o2.lineWidth = 12; o2.stroke();
+    txt('¡NO EXISTE!', 0, 10, '800 86px Unbounded', ERR, 'center'); txt('a la basura · trash it', 0, 70, '600 32px "IBM Plex Mono"', ERR, 'center'); o2.restore();
+  }
+  if (name === 'yamero' && u > 1.0) { burst(W / 2, 1150, easeBack(prog(u, 1.0, 1.3)) * .9, .05, '¿¡YA MERO!?', 'atte: la mesa 4', YEL);
+    if (u > 1.6) { const b = easeBack(prog(u, 1.6, 1.9)); o2.save(); o2.translate(W / 2, 1420); o2.scale(b, b); o2.fillStyle = P.c; o2.beginPath(); o2.roundRect(-300, -60, 600, 110, 55); o2.fill(); txt('¡YA MERITO!', 0, 18, '800 54px Unbounded', '#fff', 'center'); o2.restore(); } }
+  if (name === 'otra' && u > .75 && u < 2.6) burst(W / 2, 1160, easeBack(prog(u, .75, 1.05)) * .95, -.06, '¿¡OTRAS 3!?', 'la mesa 4 quiere más', YEL);
   if (name === 'take' && u > 1.7) {
     const a = easeBack(prog(u, 1.7, 2.1)); o2.save(); o2.translate(W / 2, 1120); o2.scale(a, a);
     txt('¡OÍDO!', 0, 0, '800 150px Unbounded', '#fff', 'center', 16); flag(-260, 28, 520, 14); o2.restore();

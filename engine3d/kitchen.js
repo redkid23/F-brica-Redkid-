@@ -1,6 +1,7 @@
 // Cocina moderna 3D de RedKid + utensilios y comida
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
 export const COUNTER_Y = 0.92;
@@ -179,3 +180,52 @@ export function chile(parent, seed) { const pts = []; for (let i = 0; i <= 10; i
   const m = add(new THREE.LatheGeometry(pts, 16), new THREE.MeshPhysicalMaterial({ color: '#6e1410', roughness: .35, clearcoat: .7 }), 0, 0, 0, parent); m.scale.set(1, 1, .6); m.rotation.z = Math.PI / 2 + (rnd(seed) - .5); return m; }
 export function bits(parent, n, color, size, spread, seed) { const g = new THREE.Group(); parent.add(g); const mat = new THREE.MeshStandardMaterial({ color, roughness: .5 });
   for (let i = 0; i < n; i++) { const m = add(new THREE.BoxGeometry(size, size * .7, size), mat, (rnd(i + seed) - .5) * spread, 0, (rnd(i + seed + 50) - .5) * spread, g, false); m.rotation.set(rnd(i) * 3, rnd(i + 1) * 3, 0); } return g; }
+
+// ---------- comida más real ----------
+// textura de carne de cerdo con vetas de grasa y fibras
+export const meatTex = canvasTex(512, 512, (g, w, h) => {
+  g.fillStyle = '#e8c4b8'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 1800; i++) { g.fillStyle = `rgba(${150 + rnd(i) * 60},${70 + rnd(i + 1) * 40},${60 + rnd(i + 2) * 30},${.06 + rnd(i + 3) * .1})`; g.fillRect(rnd(i + 4) * w, rnd(i + 5) * h, 30 + rnd(i + 6) * 80, 1 + rnd(i + 7) * 2); }
+  g.lineCap = 'round';
+  for (let i = 0; i < 9; i++) { g.strokeStyle = `rgba(255,248,240,${.45 + rnd(i) * .35})`; g.lineWidth = 3 + rnd(i + 2) * 10; g.beginPath(); let x = rnd(i + 3) * w, y = rnd(i + 4) * h; g.moveTo(x, y);
+    for (let k = 0; k < 4; k++) { x += (rnd(i * 5 + k) - .5) * 200; y += (rnd(i * 7 + k) - .5) * 200; g.lineTo(x, y); } g.stroke(); }
+});
+export const bumpTex = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 2500; i++) { const v = 90 + rnd(i) * 90; g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); g.arc(rnd(i + 1) * w, rnd(i + 2) * h, 1 + rnd(i + 3) * 3, 0, 7); g.fill(); } }, null, false);
+export const meatMatReal = () => new THREE.MeshPhysicalMaterial({ map: meatTex, bumpMap: bumpTex, bumpScale: 1.2, color: '#ffffff', roughness: .38, clearcoat: .55, clearcoatRoughness: .35, vertexColors: true });
+// trozos irregulares de carne (no cubos)
+export function chunks(parent, n, color, size, spread, seed, opts = {}) {
+  const g = new THREE.Group(); parent.add(g);
+  const mat = new THREE.MeshPhysicalMaterial({ color, roughness: opts.rough ?? .5, clearcoat: opts.coat ?? .35, clearcoatRoughness: .5, transparent: !!opts.alpha, opacity: opts.alpha || 1 });
+  for (let i = 0; i < n; i++) {
+    let geo = new THREE.IcosahedronGeometry(size * (.6 + rnd(i + seed) * .6), 2); geo.deleteAttribute('normal'); geo.deleteAttribute('uv'); geo = mergeVertices(geo); const p = geo.attributes.position;
+    for (let k = 0; k < p.count; k++) { const f = 1 + (rnd(k * 3.7 + i + seed) - .5) * .5; p.setXYZ(k, p.getX(k) * f * (opts.flat ? 1.3 : 1), p.getY(k) * f * (opts.flat ? .55 : .8), p.getZ(k) * f); }
+    geo.computeVertexNormals();
+    const m = add(geo, mat, (rnd(i + seed) - .5) * spread, 0, (rnd(i + seed + 50) - .5) * spread, g, false); m.rotation.set(rnd(i) * 3, rnd(i + 1) * 3, rnd(i + 2) * 3);
+  }
+  g.userData.mat = mat; return g;
+}
+// hojitas de cilantro
+const leafShape = (() => { const s = new THREE.Shape(); s.moveTo(0, 0); s.bezierCurveTo(.006, .002, .009, .008, .006, .012); s.bezierCurveTo(.004, .014, .002, .013, 0, .015); s.bezierCurveTo(-.002, .013, -.004, .014, -.006, .012); s.bezierCurveTo(-.009, .008, -.006, .002, 0, 0); return s; })();
+export function cilantro(parent, n, spread, seed) { const g = new THREE.Group(); parent.add(g); const mat = new THREE.MeshStandardMaterial({ color: '#3f8f2f', roughness: .45, side: THREE.DoubleSide });
+  for (let i = 0; i < n; i++) { const m = add(new THREE.ShapeGeometry(leafShape), mat, (rnd(i + seed) - .5) * spread, .002 + rnd(i) * .004, (rnd(i + seed + 9) - .5) * spread, g, false); m.rotation.set(-Math.PI / 2 + (rnd(i + 3) - .5) * .8, rnd(i + 4) * 6, 0); m.scale.setScalar(.8 + rnd(i + 5) * .6); }
+  return g; }
+// gajo de limón
+export function limeWedge(parent) { const g = new THREE.Group(); parent.add(g);
+  add(new THREE.SphereGeometry(.026, 24, 12, 0, Math.PI * .5, 0, Math.PI * .5), new THREE.MeshPhysicalMaterial({ color: '#4f9a2a', roughness: .35, clearcoat: .8 }), 0, 0, 0, g);
+  const pulp = new THREE.MeshPhysicalMaterial({ color: '#cde27a', roughness: .2, clearcoat: 1, side: THREE.DoubleSide });
+  const f1 = add(new THREE.CircleGeometry(.025, 16, 0, Math.PI * .5), pulp, 0, 0, 0, g); f1.rotation.x = 0;
+  const f2 = add(new THREE.CircleGeometry(.025, 16, 0, Math.PI * .5), pulp, 0, 0, 0, g); f2.rotation.y = -Math.PI / 2;
+  g.rotation.set(0, 0, 0); return g; }
+// tortilla de maíz con manchas de comal y un poco curva
+export function tortillaReal(parent) {
+  const geo = new THREE.CylinderGeometry(.068, .068, .003, 48, 1); const p = geo.attributes.position;
+  for (let k = 0; k < p.count; k++) { const x = p.getX(k), z = p.getZ(k); p.setY(k, p.getY(k) + (x * x + z * z) * 1.6 + Math.sin(x * 90) * .0008); }
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ bumpMap: bumpTex, bumpScale: 1.5, roughness: .75, map: canvasTex(256, 256, (c) => { c.fillStyle = '#ecd59a'; c.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 90; i++) { c.fillStyle = `rgba(${110 + rnd(i) * 50},${60 + rnd(i) * 30},20,${.12 + rnd(i) * .35})`; c.beginPath(); c.ellipse(rnd(i + 1) * 256, rnd(i + 2) * 256, 2 + rnd(i + 3) * 9, 2 + rnd(i + 4) * 6, rnd(i) * 3, 0, 7); c.fill(); } }) }));
+  m.castShadow = m.receiveShadow = true; parent.add(m); return m; }
+// cubo de basura (para la "regla de los 5 segundos")
+export function trashBin(parent) { const g = new THREE.Group(); parent.add(g);
+  add(new THREE.CylinderGeometry(.17, .14, .5, 32, 1, true), M.steel, 0, .25, 0, g); add(new THREE.CircleGeometry(.14, 32).rotateX(-Math.PI / 2), M.black, 0, .01, 0, g);
+  add(new THREE.TorusGeometry(.17, .008, 8, 32).rotateX(Math.PI / 2), M.steelDark, 0, .5, 0, g); return g; }

@@ -47,3 +47,11 @@ Sonido: lo-fi de cocina propio (tools/audio3d.py) + impresora, campana, chisporr
 Producción: `python3 tools/voz3d.py engine3d/ordenes/X.json out/voz.wav out/tiempos.json` →
 `TIEMPOS=out/tiempos.json node engine3d/render3d.js "orden.html?o=X" --video 41 out/X-video.mp4` →
 `python3 tools/audio3d.py engine3d/ordenes/X.json out/voz.wav out/mezcla.wav` → unir con ffmpeg (loudnorm I=-16).
+
+### Humor y "momentos" de cada orden (obligatorio desde la orden #07)
+- **La Mesa 4**: el cliente más exigente de la casa. Es personaje fijo de la serie: abre el video ("la más exigente de la casa"),
+  manda un ticket de "¿¡YA MERO!?" a mitad de la receta y al final pide "¿¡OTRAS 3!?" (RedKid, resignado: "...¡Oído!").
+- **Un accidente real de cocina** por video, con lección útil (orden #07: la piña cae al piso → "¿Regla de los 5 segundos? ¡NO EXISTE!").
+  Ideas para las siguientes: se quema la primera arepa, se corta la salsa, se pasa la pasta, olvida la sal y la Mesa 4 lo nota.
+- **Zoom dramático a la cara** de RedKid (susto, gota de sudor, la música se corta en seco) y estallidos de cómic con los colores del país.
+- Los chistes nunca se burlan de una nacionalidad ni usan estereotipos: el humor sale de la cocina y de la Mesa 4.

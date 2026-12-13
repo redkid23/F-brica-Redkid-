@@ -14,12 +14,12 @@
     ]
   },
   "acento": "es-MX",
-  "total": 46,
+  "total": 55,
   "voz": [
     {
-      "t": 0.4,
-      "dur": 3.2,
-      "texto": "Entra una orden..."
+      "t": 0.3,
+      "dur": 3.3,
+      "texto": "La mesa cuatro... la más exigente de la casa."
     },
     {
       "t": 5.6,
@@ -43,34 +43,131 @@
     },
     {
       "t": 20.5,
-      "dur": 3.4,
-      "texto": "Sartén bien caliente y pocas a la vez."
+      "dur": 2.8,
+      "texto": "Bien caliente y pocas a la vez."
     },
     {
-      "t": 24.3,
-      "dur": 4.5,
+      "t": 23.8,
+      "dur": 3.6,
+      "texto": "¿Regla de los cinco segundos? ¡No existe!"
+    },
+    {
+      "t": 28.4,
+      "dur": 1.5,
+      "texto": "¡Ya merito!"
+    },
+    {
+      "t": 30.2,
+      "dur": 4.6,
       "texto": "Secreto de taquería: pica la carne y redórala."
     },
     {
-      "t": 29.3,
-      "dur": 4.1,
+      "t": 35.2,
+      "dur": 4.2,
       "texto": "Tortilla caliente, carne, piña, cebolla y cilantro."
     },
     {
-      "t": 34.8,
+      "t": 40.8,
       "dur": 1.6,
       "texto": "¡Servicio!"
     },
     {
-      "t": 38.2,
-      "dur": 2.0,
+      "t": 44.0,
+      "dur": 2.1,
       "texto": "¡Mesa cuatro, buen provecho!"
     },
     {
-      "t": 40.8,
-      "dur": 4.8,
+      "t": 47.75,
+      "dur": 2.05,
+      "texto": "¿Otras tres? ... ¡Oído!"
+    },
+    {
+      "t": 50.2,
+      "dur": 4.7,
       "texto": "¿Qué receta quieres ver ahora? Escríbela en los comentarios y sígueme."
     }
   ],
-  "pais": "MX"
+  "pais": "MX",
+  "planos": [
+    [
+      "print",
+      0,
+      3.8
+    ],
+    [
+      "take",
+      3.8,
+      8.6
+    ],
+    [
+      "mise",
+      8.6,
+      13
+    ],
+    [
+      "adobo",
+      13,
+      17.5
+    ],
+    [
+      "error",
+      17.5,
+      20.3
+    ],
+    [
+      "plancha",
+      20.3,
+      23.6
+    ],
+    [
+      "caida",
+      23.6,
+      25.4
+    ],
+    [
+      "cara",
+      25.4,
+      27.4
+    ],
+    [
+      "yamero",
+      27.4,
+      30.0
+    ],
+    [
+      "pica",
+      30.0,
+      32.6
+    ],
+    [
+      "redora",
+      32.6,
+      35.0
+    ],
+    [
+      "plato",
+      35.0,
+      39.5
+    ],
+    [
+      "servicio",
+      39.5,
+      43.5
+    ],
+    [
+      "mesero",
+      43.5,
+      46.3
+    ],
+    [
+      "otra",
+      46.3,
+      49.8
+    ],
+    [
+      "fin",
+      49.8,
+      55.2
+    ]
+  ]
 }
