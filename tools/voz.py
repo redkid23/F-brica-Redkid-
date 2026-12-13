@@ -9,9 +9,44 @@ VOICE = os.environ.get('PIPER_VOICE', os.path.join(ROOT, 'voz', 'es-carlfm-x-low
 recipe = json.load(open(sys.argv[1])); ev = json.load(open(sys.argv[2])); out_wav = sys.argv[3]
 voz = recipe.get('voz')
 if not voz: sys.exit('La receta no tiene "voz"')
-if not os.path.exists(VOICE): sys.exit('Falta la voz: ejecuta  bash tools/instalar_voz.sh')
+
+
+# --- Voces neurales con acento de cada país (Azure Speech). Se usan si hay clave; si no, Piper. ---
+# Clave: variable AZURE_SPEECH_KEY (+ AZURE_SPEECH_REGION, p. ej. eastus). Cambia las voces aquí si quieres.
+VOCES = {
+    'es-MX': 'es-MX-JorgeNeural', 'es-VE': 'es-VE-SebastianNeural', 'es-CO': 'es-CO-GonzaloNeural',
+    'es-PE': 'es-PE-AlexNeural', 'es-AR': 'es-AR-TomasNeural', 'es-CL': 'es-CL-LorenzoNeural',
+    'es-DO': 'es-DO-EmilioNeural', 'es-CU': 'es-CU-ManuelNeural', 'es-PR': 'es-PR-VictorNeural',
+    'es-ES': 'es-ES-AlvaroNeural', 'es-US': 'es-US-AlonsoNeural',
+    'it-IT': 'it-IT-GiuseppeMultilingualNeural',   # italiano hablando español: acento del chef
+}
+ACENTO = recipe.get('acento', 'es-US')
+AZ_KEY = os.environ.get('AZURE_SPEECH_KEY'); AZ_REGION = os.environ.get('AZURE_SPEECH_REGION', 'eastus')
+USE_AZURE = bool(AZ_KEY) or os.environ.get('VOZ_PROVEEDOR') == 'azure'
+
+def synth_azure(text, rate):
+    import urllib.request, html
+    voice = VOCES.get(ACENTO, VOCES['es-US'])
+    lang = 'es-ES' if voice.startswith('it-IT') else ACENTO
+    ssml = (f"<speak version='1.0' xml:lang='{lang}' xmlns='http://www.w3.org/2001/10/synthesis'><voice name='{voice}'>"
+            f"<lang xml:lang='{lang}'><prosody rate='{int(round((rate - 1) * 100)):+d}%'>{html.escape(text)}</prosody></lang></voice></speak>") if voice.startswith('it-IT') else \
+           (f"<speak version='1.0' xml:lang='{lang}' xmlns='http://www.w3.org/2001/10/synthesis'><voice name='{voice}'>"
+            f"<prosody rate='{int(round((rate - 1) * 100)):+d}%'>{html.escape(text)}</prosody></voice></speak>")
+    req = urllib.request.Request(f'https://{AZ_REGION}.tts.speech.microsoft.com/cognitiveservices/v1', data=ssml.encode(), method='POST',
+        headers={'Content-Type': 'application/ssml+xml', 'X-Microsoft-OutputFormat': 'riff-24khz-16bit-mono-pcm',
+                 'Ocp-Apim-Subscription-Key': AZ_KEY or 'clave-inyectada-por-el-proxy', 'User-Agent': 'fabrica-redkid'})
+    with tempfile.TemporaryDirectory() as d:
+        raw = os.path.join(d, 'a.wav'); fx = os.path.join(d, 'fx.wav')
+        open(raw, 'wb').write(urllib.request.urlopen(req, timeout=60).read())
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', raw, '-af', 'highpass=f=70,acompressor=threshold=-20dB:ratio=2.5,silenceremove=start_periods=1:start_threshold=-50dB',
+                        '-ar', str(SR), '-ac', '1', fx], check=True)
+        with wave.open(fx) as w: return np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float64) / 32768
 
 def synth(text, length_scale):
+    if USE_AZURE: return synth_azure(text, 1 / length_scale)
+    return synth_piper(text, length_scale)
+
+def synth_piper(text, length_scale):
     with tempfile.TemporaryDirectory() as d:
         raw = os.path.join(d, 'v.wav'); fx = os.path.join(d, 'fx.wav')
         cmd = [PIPER, '-m', VOICE, '-f', raw, '--length_scale', str(length_scale), '--sentence_silence', '0.15']
@@ -22,6 +57,8 @@ def synth(text, length_scale):
             '-ar', str(SR), '-ac', '1', fx], check=True)
         with wave.open(fx) as w: return np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float64) / 32768
 
+if not USE_AZURE and not os.path.exists(VOICE): sys.exit('Falta la voz: ejecuta  bash tools/instalar_voz.sh')
+print('Voz:', f'Azure {VOCES.get(ACENTO)} ({ACENTO})' if USE_AZURE else 'Piper carlfm (sin acento regional)')
 texts = {'hook': voz['hook'], 'ingr': voz['ingr'], 'taste': voz['taste'], 'outro': voz['outro']}
 total = ev['total']; track = np.zeros(int(total * SR) + SR); step_i = 0; report = []
 for s in ev['scenes']:

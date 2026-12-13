@@ -2,7 +2,7 @@
 
 const W = 1080, H = 1920;
 const cv = document.getElementById('c');
-const ctx = cv.getContext('2d');
+let ctx = cv.getContext('2d'); const MAIN_CTX = ctx;
 const C = { cream:'#FBF3E8', ink:'#1D1D1F', red:'#E0312B', redD:'#B3221D', gray:'#8C8178',
   white:'#FFFFFF', skin:'#F2C28F', skinD:'#E2A06E', mous:'#3A2418', gold:'#D98A3A', raw:'#F4B3A6',
   pasta:'#F3D27A', pastaD:'#C9A24A', wood:'#C98B4F', woodD:'#9C6532' };
@@ -30,9 +30,12 @@ function scaledAt(x, y, s, fn) { ctx.save(); ctx.translate(x, y); ctx.scale(s, s
 
 // ---- background & header ----
 function background(t) {
-  ctx.fillStyle = C.cream; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = 'rgba(60,40,20,0.07)';
-  for (let y = 24; y < H; y += 48) for (let x = 24; x < W; x += 48) { ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 7); ctx.fill(); }
+  if (typeof LOOK !== 'undefined' && LOOK.on) lookBackground();
+  else {
+    ctx.fillStyle = C.cream; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(60,40,20,0.07)';
+    for (let y = 24; y < H; y += 48) for (let x = 24; x < W; x += 48) { ctx.beginPath(); ctx.arc(x, y, 2.2, 0, 7); ctx.fill(); }
+  }
   // brand pill
   ctx.font = '40px "Lilita One"';
   const w = ctx.measureText('RedKid').width;

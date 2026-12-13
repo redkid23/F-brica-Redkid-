@@ -31,7 +31,7 @@ const SCN = {};
 SCN.hook = (lt, t, R) => {
   header(lt, { tag: R.tag, a: R.title.a, b: R.title.b, en: R.en, center: true });
   const s = 0.62 * easeBack(prog(lt, .3, .9));
-  if (s > 0) { HERO[R.hero](540, 790, s, t); withAlpha(prog(lt, .8, 1.2), () => steam(540, 690, t, 6, 260, 240)); }
+  if (s > 0) { lit(() => HERO[R.hero](540, 790, s, t), { zoom: 1 + 0.03 * lt / 3.5, cy: 790 }); withAlpha(prog(lt, .8, 1.2), () => steam(540, 690, t, 6, 260, 240)); }
   const p = pop(lt, 1.0, .45);
   if (p > 0) scaledAt(860, 640, p, () => { ctx.save(); ctx.translate(860, 640); ctx.rotate(0.18 + Math.sin(t * 3) * .05);
     circ(0, 0, 110); fs(C.red, C.ink, 8); ctx.textAlign = 'center'; ctx.fillStyle = '#fff';
@@ -57,7 +57,7 @@ SCN.ingr = (lt, t, R) => {
 SCN.step = (lt, t, R, S, n) => {
   const total = R.steps.length;
   header(lt, { tag: `// paso ${n} · ${S.tag}`, a: S.a, b: S.b, en: S.en, step: String(n), total });
-  ACT[S.action](lt, t, S.params || {});
+  lit(() => ACT[S.action](lt, t, S.params || {}), { zoom: 1 + 0.04 * easeInOut(prog(lt, 0, S.dur || 5)) });
   checklist(lt, `PASO ${n} · STEP ${n}`, S.check);
   if (S.error) errorMark(lt, S.error);
   if (S.secreto) secretStamp(lt, S.secreto);
@@ -146,7 +146,7 @@ window.init = async function (recipe, fonts) {
     const ff = new FontFace(name, bin.buffer); await ff.load(); document.fonts.add(ff);
   }
   await document.fonts.load('600 40px Inter'); await document.fonts.load('40px "JetBrains Mono"');
-  RECIPE = recipe;
+  RECIPE = recipe; LOOK.on = recipe.look !== 'plano'; if (LOOK.on) buildLook();
   const list = [{ type: 'hook' }, { type: 'ingr' }, ...recipe.steps.map((s, i) => ({ type: 'step', step: s, n: i + 1 })), { type: 'taste' }, { type: 'outro' }];
   let acc = 0;
   SCENES = list.map(x => { const dur = x.type === 'step' ? (x.step.dur || 4.5) : DUR[x.type]; const o = { ...x, dur, start: acc, end: acc + dur }; acc += dur; return o; });
@@ -172,6 +172,7 @@ window.render = function (t) {
     else { st.pose = 'kiss'; st.k = prog(lt, 1.5, 2.0); st.eyesClosed = lt < 2.2; st.talk = .7; st.brow = 14; }
   }
   if (s.type === 'hook' || s.type === 'outro') st.brow = 8;
-  chef(x, y, sc, st);
+  lit(() => chef(x, y, sc, st), { blur: 30, drop: 18, hi: 0.12, shade: 0.08 });
+  lookFinish(t);
   ctx.fillStyle = 'rgba(29,29,31,0.12)'; ctx.fillRect(0, H - 10, W, 10); ctx.fillStyle = C.red; ctx.fillRect(0, H - 10, W * (t / window.TOTAL), 10);
 };
