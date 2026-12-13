@@ -42,10 +42,16 @@ const run = (cmd, args) => { const r = spawnSync(cmd, args, { stdio: 'inherit' }
     }
     ff.stdin.end(); await new Promise(r => ff.on('close', r));
     fs.writeFileSync(ev, JSON.stringify(events));
-    run('python3', [path.join(__dirname, 'audio.py'), ev, wav]);
+    const audioArgs = [path.join(__dirname, 'audio.py'), ev, wav];
+    const voiceWav = path.join(OUT, `.${slug}_voz.wav`);
+    if (recipe.voz && !process.argv.includes('--sin-voz')) {
+      const r = spawnSync('python3', [path.join(__dirname, 'voz.py'), recipeFile, ev, voiceWav], { stdio: 'inherit' });
+      if (r.status === 0) audioArgs.push(voiceWav); else console.log('Aviso: sin voz (ejecuta bash tools/instalar_voz.sh)');
+    }
+    run('python3', audioArgs);
     const final = path.join(OUT, `${slug}.mp4`);
     run('ffmpeg', ['-y', '-v', 'error', '-i', silent, '-i', wav, '-c:v', 'copy', '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11', '-c:a', 'aac', '-b:a', '192k', '-ar', '44100', '-shortest', '-movflags', '+faststart', final]);
-    [silent, wav, ev].forEach(f => fs.unlinkSync(f));
+    [silent, wav, ev, voiceWav].forEach(f => fs.existsSync(f) && fs.unlinkSync(f));
     console.log(`Listo: ${final} (${events.total.toFixed(1)} s)`);
   }
   await browser.close();

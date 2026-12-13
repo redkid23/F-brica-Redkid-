@@ -20,6 +20,12 @@ pip install numpy
 ```
 (Puedes pedirle a Claude Code: *"prepárame Node, Python con numpy y ffmpeg para esta carpeta"*.)
 
+## 🎙️ Voz con IA
+Los videos llevan narración con voz de IA (Piper, código abierto, voz en español "carlfm" de dominio público).
+Se instala una vez con `bash tools/instalar_voz.sh` (Linux) o `pip install piper-tts` (Mac/Windows, con `PIPER_BIN=piper`).
+El texto de cada escena va en el campo `voz` de la receta. Para generar sin voz: añade `--sin-voz`.
+Si un día quieres una voz más realista (por ejemplo ElevenLabs, de pago), solo hay que cambiar `tools/voz.py`.
+
 ## Hacer un video
 ```bash
 node tools/render.js recipes/arepa-pepiada.json --preview   # hoja de fotogramas para revisar

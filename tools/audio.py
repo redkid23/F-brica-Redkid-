@@ -50,5 +50,14 @@ for s in ev['scenes']:
         add(tone(1318, 1.2, d=3) + 0.5 * tone(1976, 1.2, d=4), st + 1.5, 0.35)
         for i in range(6): add(tone(2637 + i * 200, .15, d=25), st + 1.7 + i * .08, 0.12)
         add(popfx(), st + 2.2, 0.4)
-out = out[:int(T * SR)]; out /= max(1e-9, np.abs(out).max()); out *= 0.85
+out = out[:int(T * SR)]; out /= max(1e-9, np.abs(out).max())
+# voz con IA (opcional): la música y los efectos bajan cuando habla RedKid
+if len(sys.argv) > 3:
+    with wave.open(sys.argv[3]) as w: v = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float64) / 32768
+    v = np.pad(v, (0, max(0, len(out) - len(v))))[:len(out)]
+    env = np.convolve(np.abs(v), np.ones(4410) / 4410, 'same'); env = np.minimum(1, env / (env.max() * 0.15 + 1e-9))
+    env = np.convolve(env, np.ones(8820) / 8820, 'same')
+    out = out * (1 - 0.7 * env) * 0.55 + v
+    out /= max(1e-9, np.abs(out).max())
+out *= 0.85
 w = wave.open(sys.argv[2], 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(SR); w.writeframes((out * 32767).astype(np.int16).tobytes()); w.close()

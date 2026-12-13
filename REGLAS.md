@@ -18,6 +18,11 @@ Sigue estas reglas cada vez que crees o cambies un video.
 5. **Final (2,5 s)**: "Sígueme para más recetas".
 - Duración total ideal: **35–45 s**.
 
+## Voz
+- Cada receta lleva `voz`: `hook`, `ingr`, `steps` (una frase por paso), `taste` y `outro`.
+- Frases cortas, habladas y naturales: lo que se ve en esa escena. Números escritos con letra ("dos horas", no "2 h").
+- Cada frase debe caber en su escena: `tools/voz.py` acelera como máximo 1,4x; si la recorta, acórtala.
+
 ## Receta nueva
 1. Crea `recipes/<slug>.json` copiando el formato de `recipes/arepa-pepiada.json`.
 2. Para cada paso, reutiliza una acción que ya exista (`ACT.*`) o crea una nueva en

@@ -193,5 +193,18 @@
     "say": "¡PERFETTO!",
     "sub": "¡Delicioso! · Delicious!",
     "hold": "fork"
+  },
+  "voz": {
+    "hook": "¡Pollo Alfredo desde cero!",
+    "ingr": "Pollo, fettuccine, mantequilla, crema y parmesano.",
+    "steps": [
+      "Sal y pimienta, y dóralo cuatro minutos por lado.",
+      "Pasta en agua con sal. Guarda una taza del agua.",
+      "Mantequilla y ajo, luego crema y parmesano. Remueve bien.",
+      "Corta el pollo en tiras y mézclalo todo.",
+      "Sírvelo en un nido, con perejil y parmesano."
+    ],
+    "taste": "Mmm... ¡Perfetto!",
+    "outro": "¡Sígueme para más recetas!"
   }
 }

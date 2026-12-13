@@ -225,5 +225,19 @@
     "say": "¡QUÉ CHÉVERE!",
     "sub": "¡Buenísima! · So good!",
     "hold": "arepa"
+  },
+  "voz": {
+    "hook": "¿Un italiano haciendo arepas? ¡Vamos!",
+    "ingr": "Pollo, aguacate, mayonesa y harina de maíz.",
+    "steps": [
+      "Cocina el pollo con cebolla y sal, veinticinco minutos.",
+      "Secreto: desmecha en caliente, sale más fácil.",
+      "Aguacate, mayonesa, cebolla, cilantro y limón.",
+      "Agua, sal y harina. Haz bolitas y aplasta.",
+      "Al budare. Si suenan huecas, ¡están listas!",
+      "Ábrela, rellénala, ¡y a comer!"
+    ],
+    "taste": "Mmm... ¡Qué chévere!",
+    "outro": "¡Sígueme para más recetas!"
   }
 }
