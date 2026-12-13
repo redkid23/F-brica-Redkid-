@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RedKid Shop</title>
+<meta name="claude:search" content="Tienda online del chef animado RedKid: recetario digital, delantal, gorro, taza, tabla de cortar, camiseta e imanes de comanda. Se navega el catálogo, se añaden productos a un carrito con forma de comanda de cocina y se pide el pedido. Estilo de cartel ilustrado en rojo y crema, con el chef panzón de bigote rizado. Bilingüe español e inglés.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#FBF3E8,#1b1412);--card:light-dark(#fff,#2a1f1b);--ink:light-dark(#1D1D1F,#f7ede2);
+ --mute:light-dark(#6e625a,#c9b8aa);--red:#E0312B;--redD:#B3221D;--wood:#C98B4F;--line:light-dark(#1D1D1F,#f7ede2)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.disp{font-family:"Lilita One",Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+img{max-width:100%}
+a{color:inherit}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.en{display:block;font-size:14px;color:var(--mute);font-weight:700}
+
+/* nav */
+nav{position:sticky;top:0;z-index:10;background:var(--red);color:#fff;padding:10px max(5vw,16px);display:flex;align-items:center;gap:16px}
+nav .logo{font-family:"Lilita One",sans-serif;font-size:26px;text-decoration:none;color:#fff}
+nav .links{display:flex;gap:18px;margin-left:auto;font-weight:800}
+nav .links a{text-decoration:none}
+#cartBtn{background:#fff;color:var(--red);border:3px solid #1D1D1F;border-radius:999px;min-height:44px;padding:0 16px;font-weight:800;display:flex;gap:8px;align-items:center}
+#cartBtn b{background:var(--red);color:#fff;border-radius:999px;min-width:26px;padding:0 6px;text-align:center}
+@media(max-width:620px){nav .links{display:none}#cartBtn{margin-left:auto}}
+
+/* demo strip */
+#demo{background:#1D1D1F;color:#fff;text-align:center;font-size:14px;padding:8px 16px}
+
+/* hero */
+.hero{background:var(--red);color:#fff;position:relative;overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:24px;align-items:center}
+.hero h1{font-size:clamp(40px,6vw,64px)}
+.hero p{font-size:18px;max-width:34ch}
+.hero .en{color:#ffd9d6}
+.hero .pic{position:relative;display:grid;place-items:center}
+.hero .pic::before{content:"";position:absolute;width:88%;aspect-ratio:1;border-radius:50%;background:#FBF3E8;border:6px solid #1D1D1F}
+.hero .pic img{position:relative;width:78%;filter:drop-shadow(10px 14px 0 rgba(0,0,0,.25))}
+.cta{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:999px;border:3px solid #1D1D1F;background:#fff;color:#1D1D1F;font-weight:800;text-decoration:none;box-shadow:4px 4px 0 #1D1D1F;margin-top:12px}
+.cta:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 #1D1D1F}
+.ticks{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:22px;font-weight:700}
+@media(max-width:720px){.hero .wrap{grid-template-columns:1fr}.hero .pic{order:-1;max-width:340px;margin:0 auto}}
+
+/* catalog */
+.head{display:flex;flex-wrap:wrap;align-items:end;gap:12px;justify-content:space-between;margin-bottom:24px}
+.head h2{font-size:clamp(32px,4vw,44px)}
+.filters{display:flex;flex-wrap:wrap;gap:8px}
+.filters button{min-height:44px;padding:0 16px;border-radius:999px;border:2px solid var(--line);background:transparent;color:var(--ink);font-weight:800}
+.filters button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:20px}
+.card{background:var(--card);border:3px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:5px 5px 0 var(--line)}
+.card .art{background:#F6E2C8;aspect-ratio:4/3;display:grid;place-items:center;position:relative}
+.card .art svg{width:76%;height:76%}
+.tag{position:absolute;top:10px;left:10px;background:var(--red);color:#fff;font-weight:800;font-size:13px;padding:3px 10px;border-radius:999px;border:2px solid #1D1D1F}
+.card .body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.card h3{font-size:24px}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.card .row{display:flex;align-items:center;justify-content:space-between;margin-top:auto;padding-top:10px;gap:10px}
+.price{font-family:"Lilita One",sans-serif;font-size:28px}
+.add{min-height:44px;padding:0 16px;border-radius:999px;border:3px solid #1D1D1F;background:var(--red);color:#fff;font-weight:800}
+.add:active{transform:scale(.96)}
+
+/* how */
+.how{background:#1D1D1F;color:#FBF3E8}
+.how h2{font-size:clamp(32px,4vw,44px);margin-bottom:20px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:20px}
+.steps div{border-top:4px solid var(--red);padding-top:12px}
+.steps b{font-family:"Lilita One",sans-serif;font-size:22px;font-weight:400;display:block}
+.steps span{color:#cfc3b8}
+
+/* secret */
+.secret .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+.secret h2{font-size:clamp(30px,4vw,42px)}
+.lock{display:inline-block;background:var(--red);color:#fff;font-weight:800;padding:4px 12px;border-radius:8px;border:2px solid #1D1D1F;margin-bottom:12px}
+.secret form{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.secret input{flex:1 1 220px;min-height:48px;font-size:16px;padding:0 14px;border:3px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
+.secret .cta{margin:0}
+#subMsg{font-weight:800;color:var(--red);min-height:1.5em}
+.ticket{background:#fff;color:#1D1D1F;border:3px solid #1D1D1F;padding:20px 22px;font-family:"Courier New",monospace;transform:rotate(-1.5deg);box-shadow:6px 6px 0 rgba(0,0,0,.2);position:relative}
+.ticket::before{content:"";position:absolute;top:-14px;left:50%;width:34px;height:34px;margin-left:-17px;border-radius:50%;background:var(--red);border:3px solid #1D1D1F}
+.ticket s{text-decoration-color:var(--red);text-decoration-thickness:3px}
+@media(max-width:720px){.secret .wrap{grid-template-columns:1fr}}
+
+footer{background:var(--red);color:#fff}
+footer .wrap{display:flex;flex-wrap:wrap;gap:16px 40px;justify-content:space-between}
+footer small{display:block;opacity:.85}
+
+/* cart drawer (comanda) */
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+#cart{position:fixed;top:0;right:0;height:100%;width:min(420px,100%);background:#FBF3E8;color:#1D1D1F;z-index:21;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column;border-left:4px solid #1D1D1F}
+body.open #scrim{opacity:1;pointer-events:auto}body.open #cart{transform:none}
+#cart header{background:var(--red);color:#fff;padding:14px 16px;display:flex;align-items:center;justify-content:space-between}
+#cart header h2{font-size:28px}
+#close{min-width:44px;min-height:44px;border-radius:50%;border:3px solid #1D1D1F;background:#fff;font-weight:800;font-size:20px}
+.order{margin:16px;background:#fff;border:3px solid #1D1D1F;padding:14px 16px;font-family:"Courier New",monospace;flex:1;overflow:auto}
+.order .top{display:flex;justify-content:space-between;border-bottom:2px dashed #1D1D1F;padding-bottom:8px;margin-bottom:8px;font-weight:700}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:8px 0;border-bottom:1px dashed #bbb}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:36px;height:36px;border-radius:8px;border:2px solid #1D1D1F;background:#fff;font-weight:800}
+.empty{text-align:center;padding:30px 0;color:#6e625a}
+.tot{display:flex;justify-content:space-between;font-weight:700;padding-top:8px}
+.tot.big{font-size:20px;border-top:2px dashed #1D1D1F;margin-top:6px}
+#ship{font-size:14px;color:var(--redD);font-weight:700;margin-top:6px}
+#cart .foot{padding:0 16px 16px}
+#checkout{width:100%;min-height:52px;border-radius:999px;border:3px solid #1D1D1F;background:var(--red);color:#fff;font-weight:800;font-size:18px;box-shadow:4px 4px 0 #1D1D1F}
+#checkout:disabled{opacity:.5}
+#note{font-size:14px;margin-top:10px;color:#6e625a}
+#toast{position:fixed;white-space:nowrap;left:50%;bottom:20px;transform:translate(-50%,140%);background:#1D1D1F;color:#fff;padding:12px 20px;border-radius:999px;font-weight:800;transition:transform .25s;z-index:30}
+#toast.on{transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav>
+ <a class="logo" href="#top">RedKid Shop</a>
+ <div class="links"><a href="#catalogo">Tienda</a><a href="#como">Cómo funciona</a><a href="#secreto">Recetas gratis</a></div>
+ <button id="cartBtn" aria-label="Abrir comanda">Comanda <b id="count">0</b></button>
+</nav>
+<div id="demo" hidden>Modo demo: los pagos aún no están conectados. Ningún pedido se cobra.</div>
+
+<header class="hero band" id="top">
+ <div class="wrap">
+  <div>
+   <h1>La cocina del chef RedKid, ahora en tu casa</h1>
+   <span class="en">Chef RedKid's kitchen, now in your home</span>
+   <p>Recetas latinas probadas en cocina de verdad, y todo lo que el chef usa en sus videos: delantal, gorro, taza y más.</p>
+   <a class="cta" href="#catalogo">Ver la tienda</a>
+   <div class="ticks"><span>Envío gratis desde $50</span><span>Recetario al instante</span><span>Devolución en 30 días</span></div>
+  </div>
+  <div class="pic"><img src="img/chef.png" alt="El chef RedKid, panzón, con bigote rizado y gorro RK"></div>
+ </div>
+</header>
+
+<main>
+<section class="band" id="catalogo">
+ <div class="wrap">
+  <div class="head">
+   <div><h2>La tienda del chef</h2><span class="en">The chef's shop</span></div>
+   <div class="filters" id="filters"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+ </div>
+</section>
+
+<section class="band how" id="como">
+ <div class="wrap">
+  <h2>Así llega tu pedido</h2>
+  <div class="steps">
+   <div><b>Pides</b><span>Llenas tu comanda y pagas seguro con tarjeta, Apple Pay o Google Pay.</span></div>
+   <div><b>Lo hacemos para ti</b><span>Cada pieza se imprime bajo pedido: nada de stock viejo.</span></div>
+   <div><b>Sale en 2–5 días</b><span>Te llega el número de seguimiento por correo.</span></div>
+   <div><b>Lo digital, al momento</b><span>El recetario llega a tu correo en cuanto pagas.</span></div>
+  </div>
+ </div>
+</section>
+
+<section class="band secret" id="secreto">
+ <div class="wrap">
+  <div>
+   <span class="lock">Secreto de cocina</span>
+   <h2>3 recetas gratis del chef, en tu correo</h2>
+   <span class="en">Get 3 free recipes</span>
+   <p>Apúntate y te mandamos la arepa reina pepiada, el pollo Alfredo y los tacos al pastor, con el truco de restaurante de cada una.</p>
+   <form id="sub"><label for="email" hidden>Correo</label><input id="email" type="email" required placeholder="tu@correo.com" autocomplete="email"><button class="cta" type="submit">Quiero las recetas</button></form>
+   <div id="subMsg" role="status"></div>
+  </div>
+  <div class="ticket">
+   <div><b>COMANDA #01 · MESA RK</b></div>
+   <div>-------------------------</div>
+   <div><s>1 × Arepa reina pepiada</s></div>
+   <div><s>1 × Pollo Alfredo</s></div>
+   <div>1 × Tacos al pastor</div>
+   <div>-------------------------</div>
+   <div>Las arepas suenan huecas cuando están listas.</div>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer class="band">
+ <div class="wrap">
+  <div><div class="disp" style="font-size:28px">RedKid Shop</div><small>Recetas animadas con el chef RedKid</small></div>
+  <div><b>Ayuda</b><small>Envíos a todo EE. UU.</small><small>Cambios y devoluciones en 30 días</small><small id="contact"></small></div>
+  <div><b>Pagos seguros</b><small>Tarjeta, Apple Pay, Google Pay</small><small>© <span id="yr"></span> RedKid</small></div>
+ </div>
+</footer>
+
+<div id="scrim"></div>
+<aside id="cart" aria-label="Tu comanda">
+ <header><h2>Tu comanda</h2><button id="close" aria-label="Cerrar">×</button></header>
+ <div class="order" id="order"></div>
+ <div class="foot"><button id="checkout">Pagar pedido</button><div id="note"></div></div>
+</aside>
+<div id="toast" role="status"></div>
+
+<script>
+{
+/* ======== CONFIGURA AQUÍ TU TIENDA ======== */
+const CONFIG = {
+  // El enlace de pago de Stripe de cada producto va en su campo "pay" (más abajo). Sin enlaces ni WhatsApp = modo demo.
+  // WhatsApp de la tienda, solo números con código de país (ej. 13055551234). Se usa si no hay enlaces de pago.
+  whatsapp: "",
+  // Correo de contacto que aparece en el pie
+  email: "",
+  // Formulario de suscripción (ej. URL de acción de Mailchimp o Formspree). Vacío = solo demo.
+  newsletterAction: "",
+  freeShipping: 50, shipping: 5.99
+};
+const P = [
+ {id:"recetario",cat:"Digital",name:"Recetario RedKid viaja",en:"Latin recipes e-book",desc:"20 recetas latinas con su secreto de cocina, en PDF bilingüe.",price:9.99,tag:"Al instante",pay:"",art:"book"},
+ {id:"delantal",cat:"Cocina",name:"Delantal del chef",en:"Chef apron",desc:"Lona roja con bolsillo y el logo RK bordado.",price:29.90,tag:"El favorito",pay:"",art:"apron"},
+ {id:"gorro",cat:"Cocina",name:"Gorro RK",en:"RK chef hat",desc:"El gorro blanco del chef, talla única ajustable.",price:19.90,pay:"",art:"hat"},
+ {id:"tabla",cat:"Cocina",name:"Tabla de cortar grabada",en:"Engraved cutting board",desc:"Bambú, 40 × 28 cm, con el chef grabado a láser.",price:34.90,pay:"",art:"board"},
+ {id:"taza",cat:"Casa",name:"Taza ¡Perfetto!",en:"“Perfetto!” mug",desc:"Cerámica de 11 oz, apta para lavavajillas.",price:16.90,pay:"",art:"mug"},
+ {id:"camiseta",cat:"Ropa",name:"Camiseta Secreto de cocina",en:"Kitchen secret tee",desc:"Algodón suave, tallas S a 2XL.",price:24.90,pay:"",art:"tee"},
+ {id:"imanes",cat:"Casa",name:"Imanes de comanda",en:"Order-ticket magnets",desc:"Pack de 4 imanes rojos para la nevera.",price:9.90,pay:"",art:"magnet"}
+];
+/* ========================================== */
+
+const ink="#1D1D1F", red="#E0312B", wood="#C98B4F";
+const ART = {
+ book:`<svg viewBox="0 0 200 150"><ellipse cx="100" cy="138" rx="70" ry="8" fill="rgba(0,0,0,.15)"/><rect x="50" y="14" width="100" height="120" rx="8" fill="${red}" stroke="${ink}" stroke-width="5"/><rect x="50" y="14" width="18" height="120" rx="6" fill="#B3221D" stroke="${ink}" stroke-width="5"/><text x="109" y="62" text-anchor="middle" font-family="Lilita One" font-size="26" fill="#fff">RK</text><text x="109" y="88" text-anchor="middle" font-family="Nunito" font-weight="800" font-size="13" fill="#fff">VIAJA</text><circle cx="109" cy="110" r="9" fill="#FBF3E8" stroke="${ink}" stroke-width="3"/></svg>`,
+ apron:`<svg viewBox="0 0 200 150"><ellipse cx="100" cy="140" rx="60" ry="7" fill="rgba(0,0,0,.15)"/><path d="M78 12h44v26l26 10-6 84H58l-6-84 26-10z" fill="${red}" stroke="${ink}" stroke-width="5" stroke-linejoin="round"/><path d="M78 12c-10-6-22 0-22 10M122 12c10-6 22 0 22 10" fill="none" stroke="${ink}" stroke-width="4"/><rect x="76" y="80" width="48" height="28" rx="5" fill="#B3221D" stroke="${ink}" stroke-width="4"/><text x="100" y="66" text-anchor="middle" font-family="Lilita One" font-size="22" fill="#fff">RK</text></svg>`,
+ hat:`<svg viewBox="0 0 200 150"><ellipse cx="100" cy="138" rx="62" ry="8" fill="rgba(0,0,0,.15)"/><path d="M58 92c-24-4-26-44 0-46 4-26 40-34 52-14 18-16 50-4 40 22 22 6 16 38-6 38z" fill="#fff" stroke="${ink}" stroke-width="5"/><rect x="58" y="88" width="86" height="40" rx="8" fill="#fff" stroke="${ink}" stroke-width="5"/><text x="101" y="117" text-anchor="middle" font-family="Lilita One" font-size="20" fill="${red}">RK</text></svg>`,
+ board:`<svg viewBox="0 0 200 150"><ellipse cx="100" cy="140" rx="74" ry="7" fill="rgba(0,0,0,.15)"/><rect x="26" y="30" width="148" height="100" rx="16" fill="${wood}" stroke="${ink}" stroke-width="5"/><circle cx="154" cy="50" r="8" fill="#F6E2C8" stroke="${ink}" stroke-width="4"/><circle cx="96" cy="76" r="22" fill="none" stroke="#9C6532" stroke-width="4"/><path d="M80 92q16 10 32 0" fill="none" stroke="#9C6532" stroke-width="4"/><path d="M82 60h28" stroke="#9C6532" stroke-width="6" stroke-linecap="round"/></svg>`,
+ mug:`<svg viewBox="0 0 200 150"><ellipse cx="96" cy="138" rx="54" ry="8" fill="rgba(0,0,0,.15)"/><path d="M140 56c26 0 26 44 0 44" fill="none" stroke="${ink}" stroke-width="12"/><path d="M140 56c26 0 26 44 0 44" fill="none" stroke="#fff" stroke-width="4"/><rect x="52" y="30" width="90" height="104" rx="12" fill="#fff" stroke="${ink}" stroke-width="5"/><text x="97" y="88" text-anchor="middle" font-family="Lilita One" font-size="17" fill="${red}">¡Perfetto!</text><path d="M80 20q6-8 0-14M100 20q6-8 0-14" fill="none" stroke="#8C8178" stroke-width="4" stroke-linecap="round"/></svg>`,
+ tee:`<svg viewBox="0 0 200 150"><ellipse cx="100" cy="140" rx="64" ry="7" fill="rgba(0,0,0,.15)"/><path d="M72 14 40 30l12 30 14-6v78h68V54l14 6 12-30-32-16q-14 14-28 0z" fill="#1D1D1F" stroke="${ink}" stroke-width="5" stroke-linejoin="round"/><rect x="78" y="58" width="44" height="28" rx="5" fill="${red}"/><path d="M92 72h16" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="100" cy="66" r="3" fill="#fff"/></svg>`,
+ magnet:`<svg viewBox="0 0 200 150"><ellipse cx="100" cy="140" rx="70" ry="7" fill="rgba(0,0,0,.15)"/><g transform="rotate(-6 70 80)"><rect x="40" y="36" width="62" height="92" fill="#fff" stroke="${ink}" stroke-width="4"/><path d="M50 62h40M50 78h34M50 94h40" stroke="#8C8178" stroke-width="4"/><path d="M48 78h40" stroke="${red}" stroke-width="4"/><circle cx="71" cy="36" r="12" fill="${red}" stroke="${ink}" stroke-width="4"/></g><g transform="rotate(5 136 80)"><rect x="106" y="36" width="62" height="92" fill="#fff" stroke="${ink}" stroke-width="4"/><path d="M116 62h40M116 78h30M116 94h38" stroke="#8C8178" stroke-width="4"/><circle cx="137" cy="36" r="12" fill="${red}" stroke="${ink}" stroke-width="4"/></g></svg>`
+};
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "$" + n.toFixed(2);
+const live = P.some(p => p.pay) || CONFIG.whatsapp;
+$("#demo").hidden = !!live;
+$("#yr").textContent = new Date().getFullYear();
+if (CONFIG.email) $("#contact").textContent = CONFIG.email;
+
+let cart = {};
+try { cart = JSON.parse(localStorage.getItem("rk-cart") || "{}"); } catch (e) {}
+const save = () => { try { localStorage.setItem("rk-cart", JSON.stringify(cart)); } catch (e) {} };
+
+const cats = ["Todo", ...new Set(P.map(p => p.cat))];
+let cur = "Todo";
+function drawFilters() {
+  $("#filters").innerHTML = cats.map(c => `<button data-c="${c}" aria-pressed="${c === cur}">${c}</button>`).join("");
+}
+function drawGrid() {
+  $("#grid").innerHTML = P.filter(p => cur === "Todo" || p.cat === cur).map(p => `
+   <article class="card"><div class="art">${p.tag ? `<span class="tag">${esc(p.tag)}</span>` : ""}${ART[p.art]}</div>
+    <div class="body"><h3>${esc(p.name)}</h3><span class="en">${esc(p.en)}</span><p>${esc(p.desc)}</p>
+     <div class="row"><span class="price">${money(p.price)}</span><button class="add" data-id="${p.id}">Añadir</button></div></div></article>`).join("");
+}
+function totals() {
+  const sub = Object.entries(cart).reduce((s, [id, q]) => s + (P.find(p => p.id === id)?.price || 0) * q, 0);
+  const physical = Object.keys(cart).some(id => P.find(p => p.id === id)?.cat !== "Digital");
+  const ship = !physical || sub >= CONFIG.freeShipping || sub === 0 ? 0 : CONFIG.shipping;
+  return { sub, ship, total: sub + ship, physical };
+}
+function drawCart() {
+  const ids = Object.keys(cart).filter(id => P.find(p => p.id === id));
+  const n = ids.reduce((s, id) => s + cart[id], 0);
+  $("#count").textContent = n;
+  const t = totals();
+  const d = new Date();
+  $("#order").innerHTML = `<div class="top"><span>COMANDA · MESA RK</span><span>${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}</span></div>` +
+   (ids.length ? ids.map(id => { const p = P.find(x => x.id === id); return `
+    <div class="line"><span>${esc(p.name)}</span><span>${money(p.price * cart[id])}</span>
+     <div class="qty"><button data-q="-1" data-id="${id}" aria-label="Quitar uno">−</button><span>${cart[id]}</span><button data-q="1" data-id="${id}" aria-label="Añadir uno">+</button></div></div>`; }).join("") +
+    `<div class="tot"><span>Subtotal</span><span>${money(t.sub)}</span></div>
+     <div class="tot"><span>Envío</span><span>${t.ship ? money(t.ship) : "Gratis"}</span></div>
+     <div class="tot big"><span>Total</span><span>${money(t.total)}</span></div>
+     ${t.physical && t.sub < CONFIG.freeShipping ? `<div id="ship">Te faltan ${money(CONFIG.freeShipping - t.sub)} para el envío gratis</div>` : ""}`
+   : `<div class="empty">La comanda está vacía.<br>¡Añade algo rico!</div>`);
+  $("#checkout").disabled = !ids.length;
+  $("#note").textContent = live ? "" : "Modo demo: al pulsar verás el resumen, pero no se cobra nada.";
+}
+function toast(msg) { const el = $("#toast"); el.textContent = msg; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 2200); }
+function open(v) { document.body.classList.toggle("open", v); }
+
+$("#filters").addEventListener("click", e => { const c = e.target.closest("button")?.dataset.c; if (!c) return; cur = c; drawFilters(); drawGrid(); });
+$("#grid").addEventListener("click", e => { const id = e.target.closest(".add")?.dataset.id; if (!id) return; cart[id] = (cart[id] || 0) + 1; save(); drawCart(); toast("Añadido a tu comanda"); });
+$("#order").addEventListener("click", e => { const b = e.target.closest("button[data-q]"); if (!b) return; const id = b.dataset.id; cart[id] = (cart[id] || 0) + +b.dataset.q; if (cart[id] <= 0) delete cart[id]; save(); drawCart(); });
+$("#cartBtn").addEventListener("click", () => open(true));
+$("#close").addEventListener("click", () => open(false));
+$("#scrim").addEventListener("click", () => open(false));
+document.addEventListener("keydown", e => { if (e.key === "Escape") open(false); });
+$("#checkout").addEventListener("click", () => {
+  const ids = Object.keys(cart);
+  // Un solo producto con enlace de Stripe: pago directo
+  if (ids.length === 1 && cart[ids[0]] === 1) { const p = P.find(x => x.id === ids[0]); if (p.pay) { location.href = p.pay; return; } }
+  const t = totals();
+  const text = "Hola RedKid Shop, quiero pedir:\n" + ids.map(id => { const p = P.find(x => x.id === id); return `${cart[id]} × ${p.name} (${money(p.price * cart[id])})`; }).join("\n") + `\nTotal: ${money(t.total)}`;
+  if (CONFIG.whatsapp) { location.href = "https://wa.me/" + CONFIG.whatsapp + "?text=" + encodeURIComponent(text); return; }
+  $("#note").textContent = "Modo demo: falta conectar Stripe o WhatsApp en CONFIG. Tu pedido sería de " + money(t.total) + ".";
+});
+$("#sub").addEventListener("submit", e => {
+  e.preventDefault();
+  if (CONFIG.newsletterAction) { e.target.action = CONFIG.newsletterAction; e.target.method = "post"; $("#email").name = "email"; e.target.submit(); return; }
+  $("#subMsg").textContent = "Modo demo: aún no hay lista de correo conectada.";
+});
+drawFilters(); drawGrid(); drawCart();
+}
+</script>
+</body>
+</html>
