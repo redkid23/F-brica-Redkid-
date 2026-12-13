@@ -16,7 +16,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { buildKitchen, ticketTexture, makeTicket, organicSlab, meatMat, meatMatReal, chunks, cilantro, limeWedge, tortillaReal, trashBin, pan, board, knife, bowl, plate, tortilla, pineSlice, chile, bits, softTex, add, rnd, COUNTER_Y, M, canvasTex } from './kitchen.js';
 import { buildChef, Arm, face, reach, setGrip, skin } from './character.js';
 import { pais } from './paises.js';
-import { drawLogo } from './brand.js';
+import { drawLogo, drawLogoWood } from './brand.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
@@ -68,14 +68,16 @@ const CHEF_A = V(0, 0, -.66);
 // letrero de neón "El Chef RedKid" (la R hecha de utensilios) sobre una placa negra en el azulejo
 const NEON_POS = V(-.6, 1.2, -1.675);
 const neonMat = new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, map: canvasTex(1024, 512, g => {
-    drawLogo(g, 512, 330, 190, { red: P.c, accent: P.a, neon: true });
+    drawLogoWood(g, 512, 330, 190, { red: P.c, accent: P.a, line: 6 });
     g.textAlign = 'center'; g.font = '800 46px Unbounded'; g.shadowColor = P.a; for (const b of [24, 10]) { g.shadowBlur = b; g.fillStyle = P.a; g.fillText(P.letrero || 'COCINA', 512, 440); } g.shadowBlur = 0; g.fillStyle = '#f4fff6'; g.fillText(P.letrero || 'COCINA', 512, 440); }) });
 { add(new RoundedBoxGeometry(1.24, .64, .02, 2, .01), new THREE.MeshStandardMaterial({ color: '#0e0f11', roughness: .35, metalness: .3 }), NEON_POS.x, NEON_POS.y, NEON_POS.z - .005, scene, false);
   add(new THREE.PlaneGeometry(1.2, .6), neonMat, NEON_POS.x, NEON_POS.y, NEON_POS.z + .008, scene, false);
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: P.c, transparent: true, opacity: .3, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.copy(NEON_POS).add(V(0, 0, .03)); halo.scale.set(1.9, .9, 1); scene.add(halo); window.__halo = halo;
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: P.c, transparent: true, opacity: .1, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.copy(NEON_POS).add(V(0, 0, .03)); halo.scale.set(1.9, .9, 1); scene.add(halo); window.__halo = halo;
   const nl = new THREE.PointLight(P.c, .8, 1.8); nl.position.copy(NEON_POS).add(V(0, 0, .35)); scene.add(nl);
   add(new THREE.BoxGeometry(4.2, .012, .012), new THREE.MeshBasicMaterial({ color: P.a, toneMapped: false }), 0, .872, .497, scene, false); }
 
+// logo de madera para la tarjeta final (se dibuja una vez)
+const LOGO_CARD = document.createElement('canvas'); LOGO_CARD.width = 900; LOGO_CARD.height = 400; drawLogoWood(LOGO_CARD.getContext('2d'), 450, 260, 150, { red: P.c, accent: P.a, line: 5 });
 // ---------- ticket ----------
 const tTex = ticketTexture(ORDEN.orden);
 const tPrintTex = tTex.clone(); tPrintTex.needsUpdate = true;
@@ -377,7 +379,7 @@ window.render = function (tt) {
 // ---------- intro: cocina a oscuras, el neón parpadea y se enciende, luego se encienden las luces ----------
 function renderIntro(t) {
   const on = [[.18, .26], [.34, .38], [.5, 9]].some(([a, b]) => t >= a && t < b);
-  neonMat.opacity = on ? 1 : .08; window.__halo.material.opacity = on ? .3 : 0;
+  neonMat.opacity = on ? 1 : .08; window.__halo.material.opacity = on ? .1 : 0;
   renderer.toneMappingExposure = lerp(.12, 1, ease(prog(t, .85, 1.35)));
   C.root.visible = false; pov(false); waiter.visible = false; tPrint.visible = ticket.visible = false; pl.visible = false;
   [raw, crowd, good, pines].forEach(a => a.forEach(m => m.visible = false)); chopped.visible = panBits.visible = false; flyPine.visible = false;
@@ -494,7 +496,7 @@ function overlay(t, name, u, D, tt = t) {
   if (fin) {
     const a = ease(prog(u, 0, .5)); o2.save(); o2.globalAlpha = a; o2.fillStyle = 'rgba(10,10,12,.6)'; o2.fillRect(0, 0, W, H); o2.restore();
     const q = easeBack(prog(u, .1, .5)); o2.save(); o2.translate(W / 2, 330); o2.scale(q, q);
-    o2.shadowColor = 'rgba(0,0,0,.6)'; o2.shadowBlur = 20; drawLogo(o2, 0, 20, 150, { red: P.c, accent: P.a }); o2.shadowBlur = 0; flag(-300, 50, 600, 10); o2.restore();
+    o2.shadowColor = 'rgba(0,0,0,.6)'; o2.shadowBlur = 20; o2.drawImage(LOGO_CARD, -450, 20 - 260); o2.shadowBlur = 0; flag(-300, 50, 600, 10); o2.restore();
     // pregunta grande con los colores del país
     const b = easeBack(prog(u, .5, .9)); o2.save(); o2.translate(W / 2, 560); o2.scale(b, b);
     txt('¿QUÉ ORDEN', 0, 0, '800 84px Unbounded', P.a, 'center', 12); txt('COCINO AHORA?', 0, 100, '800 84px Unbounded', P.b, 'center', 12); o2.restore();

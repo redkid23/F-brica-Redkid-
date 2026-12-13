@@ -67,3 +67,8 @@ Producción: `python3 tools/voz3d.py engine3d/ordenes/X.json out/voz.wav out/tie
 - Estilo canal profesional: el cuadro corta en el cuello (función `camTB` en orden.html). Nunca se ve la cabeza.
 - Uniforme detallado: filipina con tela de sarga, bordado "RedKid · CHEF", botones discretos, trapo al hombro, mandil de lona oscura con franja del país y tirantes de cuero, guantes negros.
 - Las reacciones se hacen con el cuerpo: manos arriba (incredulidad), dedo que dice "no", hombros caídos, pulgar arriba, golpe en la mesa al decir "¡Oído!".
+
+## Logo / letrero (fijo)
+- "El Chef RedKid": letras de **madera clara tipo rodillo** con el **neón como línea de contorno** alrededor (rojo del país en RedKid, acento en "El Chef").
+- La R está hecha de utensilios: cuchillo (palo), cucharón (panza), batidor (pata).
+- La regla 60-30-10 aplica siempre, en todo.
