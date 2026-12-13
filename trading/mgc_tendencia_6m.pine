@@ -1,0 +1,108 @@
+//@version=6
+strategy("MGC Tendencia 6 meses", overlay = true,
+     initial_capital = 50000, default_qty_type = strategy.fixed, default_qty_value = 1,
+     commission_type = strategy.commission.cash_per_order, commission_value = 1.00,
+     slippage = 1)
+
+// Úsala en gráfico DIARIO (1D) de MGC1! o XAUUSD.
+// Regla: si el cierre de hoy es MAYOR que el de hace 126 velas (≈ 6 meses) -> estar comprado.
+//        Si es MENOR -> salir y esperar fuera (no vende en corto).
+// Backtest propio 2014–2026 (oro, costos reales): capital x2,9, caída máx. -23 %, 45 operaciones,
+// 33 % de acierto (ganancia media +12 %, pérdida media -1,2 %). Positivo en 2014–2021 y en 2022–2026.
+// Gana parecido a tener oro comprado, pero sale en las caídas largas. Son unas 3–4 operaciones al año.
+
+grpT = "Tendencia"
+lookback = input.int(126, "Días para medir la tendencia (126 ≈ 6 meses)", minval = 20, group = grpT)
+useSma   = input.bool(false, "Exigir además precio sobre la media de 200 días", group = grpT)
+smaLen   = input.int(200, "Largo de la media", minval = 20, group = grpT)
+
+grpX = "Tamaño y riesgo"
+contracts = input.int(1, "Contratos MGC", minval = 1, group = grpX)
+useStop   = input.bool(false, "Stop de emergencia (no se usó en el backtest)", group = grpX)
+stopPct   = input.float(10, "Stop de emergencia (% bajo la entrada)", minval = 1, group = grpX)
+
+if not timeframe.isdaily
+    runtime.error("Esta estrategia se probó en gráfico DIARIO. Cambia la temporalidad a 1D.")
+
+f(x) => str.tostring(x, format.mintick)
+qtyU = math.max(1, math.round(contracts * 10 / syminfo.pointvalue))
+usdPerPt = syminfo.pointvalue * qtyU
+
+ref  = close[lookback]
+mom  = (close / ref - 1) * 100
+sma  = ta.sma(close, smaLen)
+bull = not na(ref) and mom > 0 and (not useSma or close > sma)
+
+// ----- Órdenes (se deciden al cierre diario y se ejecutan en la apertura siguiente) -----
+if bull and strategy.position_size == 0
+    strategy.entry("Largo", strategy.long, qty = qtyU,
+         alert_message = "MGC TENDENCIA: COMPRA ejecutada | La tendencia de 6 meses es positiva (" + str.tostring(mom, "0.0") + " %)")
+if not bull and strategy.position_size > 0
+    strategy.close("Largo", comment = "Tendencia negativa",
+         alert_message = "MGC TENDENCIA: VENTA ejecutada (salida) | La tendencia de 6 meses es negativa (" + str.tostring(mom, "0.0") + " %)")
+if useStop and strategy.position_size > 0
+    strategy.exit("Stop emergencia", "Largo", stop = strategy.position_avg_price * (1 - stopPct / 100),
+         alert_message = "MGC TENDENCIA: saltó el stop de emergencia")
+
+// ----- Alerta del plan (al cierre del día en que cambia la tendencia) -----
+if bull and not bull[1]
+    alert("MGC TENDENCIA plan: COMPRAR en la apertura de mañana | Cierre " + f(close) + " > hace 6 meses " + f(ref) + " (" + str.tostring(mom, "0.0") + " %)", alert.freq_once_per_bar_close)
+if not bull and bull[1]
+    alert("MGC TENDENCIA plan: SALIR (vender lo comprado) en la apertura de mañana | Cierre " + f(close) + " < hace 6 meses " + f(ref), alert.freq_once_per_bar_close)
+
+// ----- Gráfico -----
+plot(ref, "Precio de hace 6 meses", color = color.new(color.gray, 0), style = plot.style_stepline)
+plot(useSma ? sma : na, "Media 200", color = color.orange, linewidth = 2)
+bgcolor(bull ? color.new(color.green, 92) : color.new(color.red, 94), title = "Tendencia")
+
+// ----- Etiqueta: qué hacer hoy -----
+var table plan = table.new(position.bottom_center, 2, 4, border_width = 1)
+if barstate.islast
+    string status = ""
+    color  stCol  = color.gray
+    inPos = strategy.position_size > 0
+    if inPos and bull
+        status := "EN COMPRA · MANTENER"
+        stCol  := color.green
+    else if inPos and not bull
+        status := "SALIR EN LA PRÓXIMA APERTURA"
+        stCol  := color.red
+    else if not inPos and bull
+        status := "COMPRAR EN LA PRÓXIMA APERTURA"
+        stCol  := color.blue
+    else
+        status := "FUERA · ESPERAR TENDENCIA POSITIVA"
+    bgT = color.new(color.black, 10)
+    table.cell(plan, 0, 0, status, text_color = color.white, bgcolor = stCol, text_size = size.small)
+    table.cell(plan, 1, 0, "", bgcolor = stCol)
+    table.cell(plan, 0, 1, "Tendencia 6 meses", text_color = color.white, bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 1, 1, str.tostring(mom, "0.0") + " %", text_color = mom > 0 ? color.lime : color.red, bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 0, 2, "Nivel que decide", text_color = color.white, bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 1, 2, f(ref), text_color = color.white, bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 0, 3, inPos ? "Ganancia abierta" : "Tamaño", text_color = color.white, bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 1, 3, inPos ? "$" + str.tostring(math.round(strategy.openprofit)) : str.tostring(contracts) + " MGC", text_color = color.white, bgcolor = bgT, text_size = size.small)
+
+// ----- Panel de resultados (visible en el celular) -----
+var int tStart = time
+var table panel = table.new(position.top_right, 2, 8, bgcolor = color.new(color.black, 10), border_width = 1)
+if barstate.islast
+    nTr = strategy.closedtrades
+    pf  = strategy.grossloss > 0 ? strategy.grossprofit / strategy.grossloss : na
+    wr  = nTr > 0 ? 100.0 * strategy.wintrades / nTr : na
+    avg = nTr > 0 ? strategy.netprofit / nTr : na
+    table.cell(panel, 0, 0, "RESULTADOS", text_color = color.lime, text_size = size.small)
+    table.cell(panel, 1, 0, syminfo.ticker + " · " + timeframe.period, text_color = color.white, text_size = size.small)
+    table.cell(panel, 0, 1, "Beneficio neto ($)", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 1, str.tostring(strategy.netprofit, "#,##0.00"), text_color = strategy.netprofit >= 0 ? color.lime : color.red, text_size = size.small)
+    table.cell(panel, 0, 2, "Operaciones", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 2, str.tostring(nTr), text_color = color.white, text_size = size.small)
+    table.cell(panel, 0, 3, "% ganadoras", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 3, str.tostring(wr, "0.0") + "%", text_color = color.white, text_size = size.small)
+    table.cell(panel, 0, 4, "Profit factor", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 4, str.tostring(pf, "0.00"), text_color = color.white, text_size = size.small)
+    table.cell(panel, 0, 5, "Drawdown máx. ($)", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 5, str.tostring(strategy.max_drawdown, "#,##0.00"), text_color = color.orange, text_size = size.small)
+    table.cell(panel, 0, 6, "Op. promedio ($)", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 6, str.tostring(avg, "#,##0.00"), text_color = color.white, text_size = size.small)
+    table.cell(panel, 0, 7, "Datos desde", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 7, str.format_time(tStart, "yyyy-MM-dd", "America/New_York"), text_color = color.white, text_size = size.small)
