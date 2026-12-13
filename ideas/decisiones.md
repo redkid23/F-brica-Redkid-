@@ -12,3 +12,4 @@
 | 2026-12-13 | Tacos al pastor: humor con bocadillos "¿Piña? ¡Mamma mia!" → "…¡Va bene!" | El italiano contra la piña es el chiste natural; cabe en pantalla sin texto largo |
 | 2026-12-13 | Tacos al pastor: frase final **"¡QUÉ CHIDO!"** | Mexicana, nueva y de 11 caracteres; "¡ÓRALE, QUÉ CHIDO!" pasaba de 14 |
 | 2026-12-13 | Tacos al pastor: salsa fuera de los 9 ingredientes; cebolla y cilantro por separado | Límite de 9 casillas; se reutilizan iconos ya hechos |
+| 2026-12-13 | Corte: **espaldilla** de cerdo — confirmado por el creador | Él trabaja en cocina: es la autoridad (MENTE.md) |
