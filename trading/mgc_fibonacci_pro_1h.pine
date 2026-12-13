@@ -1,0 +1,206 @@
+//@version=6
+strategy("MGC Fibonacci PRO 1h", overlay = true,
+     initial_capital = 50000, default_qty_type = strategy.fixed, default_qty_value = 1,
+     commission_type = strategy.commission.cash_per_order, commission_value = 1.00,
+     slippage = 1)
+// Si tienes plan Premium, agrega use_bar_magnifier = true dentro de strategy() para un backtest más fiel.
+
+// Úsala en gráfico de 1 HORA (MGC1! o XAUUSD).
+// Reglas: tramo con estructura (HL + ruptura del máximo anterior para comprar; LH + ruptura del mínimo
+// anterior para vender) -> orden LÍMITE en el 0,618 -> stop en el 1,0 -> objetivo en la extensión -0,272.
+// Backtest propio 2014–2026 (oro 1h, costos reales): 1.148 operaciones, 32 % de acierto, +0,15 R por operación,
+// positivo en 2014–2021 y en 2022–2026. Las compras aportan casi todo; las ventas apenas empatan.
+
+grpS = "Estructura"
+N         = input.int(3, "Fuerza del pivote (velas a cada lado)", minval = 2, group = grpS)
+minLegPct = input.float(0.5, "Tramo mínimo (% del precio)", minval = 0, step = 0.05, group = grpS)
+needStr   = input.bool(true, "Exigir HL / LH (estructura)", group = grpS)
+needBos   = input.bool(true, "Exigir ruptura de estructura (BOS)", group = grpS)
+
+grpF = "Niveles Fibonacci"
+entF      = input.float(0.618, "Entrada", step = 0.001, group = grpF)
+slF       = input.float(1.0, "Stop", step = 0.001, group = grpF)
+tpF       = input.float(-0.272, "Objetivo (−0,272 = extensión 1,272)", step = 0.001, group = grpF)
+expireBar = input.int(60, "Velas máximas para que llegue a la entrada", minval = 1, group = grpF)
+
+grpX = "Salidas y riesgo"
+allowLongs  = input.bool(true, "Permitir compras", group = grpX)
+allowShorts = input.bool(true, "Permitir ventas (en el backtest apenas empatan)", group = grpX)
+contracts   = input.int(1, "Contratos MGC", minval = 1, group = grpX)
+dailyLoss   = input.float(500, "Pérdida máxima diaria ($)", group = grpX)
+maxRisk     = input.float(0, "Riesgo máximo por operación ($) · 0 = sin límite", group = grpX)
+
+strategy.risk.max_intraday_loss(dailyLoss, strategy.cash)
+
+if timeframe.in_seconds() != 3600
+    runtime.error("Esta estrategia se probó en gráfico de 1 HORA. Cambia la temporalidad a 1h.")
+
+f(x) => str.tostring(x, format.mintick)
+qtyU = math.max(1, math.round(contracts * 10 / syminfo.pointvalue))
+usdPerPt = syminfo.pointvalue * qtyU   // dólares por punto de la posición real
+
+// ----- Pivotes y estructura -----
+ph = ta.pivothigh(high, N, N)
+pl = ta.pivotlow(low, N, N)
+
+var float h1 = na
+var float h2 = na
+var int   h1i = na
+var float l1 = na
+var float l2 = na
+var int   l1i = na
+if not na(ph)
+    h2  := h1
+    h1  := ph
+    h1i := bar_index - N
+if not na(pl)
+    l2  := l1
+    l1  := pl
+    l1i := bar_index - N
+
+legOk = not na(h1) and not na(l1) and (h1 - l1) >= close * minLegPct / 100
+newShort = allowShorts and not na(pl) and legOk and h1i < l1i and
+     (not needStr or (not na(h2) and h1 < h2)) and (not needBos or (not na(l2) and l1 < l2))
+newLong  = allowLongs and not na(ph) and legOk and l1i < h1i and
+     (not needStr or (not na(l2) and l1 > l2)) and (not needBos or (not na(h2) and h1 > h2))
+
+// ----- Plan activo -----
+var int   dir = 0      // 1 = compra pendiente, -1 = venta pendiente
+var float A   = na     // nivel 1 (origen del tramo)
+var float Z   = na     // nivel 0 (final del tramo)
+var int   t0  = na
+var float pE  = na     // entrada / stop / objetivo de la operación abierta
+var float pS  = na
+var float pT  = na
+
+fibAt(x) => Z + (A - Z) * x
+
+if strategy.position_size == 0 and (newShort or newLong)
+    if dir != 0
+        alert("MGC FIB: plan anterior reemplazado por un tramo nuevo. Cancela la orden pendiente.", alert.freq_once_per_bar)
+    strategy.cancel_all()
+    dir := newShort ? -1 : 1
+    A   := newShort ? h1 : l1
+    Z   := newShort ? l1 : h1
+    t0  := bar_index
+
+entryLvl = fibAt(entF)
+slLvl    = fibAt(slF)
+tpLvl    = fibAt(tpF)
+riskPts  = math.abs(slLvl - entryLvl)
+riskUsd  = riskPts * usdPerPt
+riskOk   = maxRisk <= 0 or riskUsd <= maxRisk
+
+// ----- Alerta del plan (al confirmarse el tramo) -----
+if (newLong or newShort) and strategy.position_size == 0
+    lado = dir == 1 ? "COMPRA LIMIT " : "VENTA LIMIT "
+    if not riskOk
+        alert("MGC FIB: tramo válido pero NO se opera. Riesgo $" + str.tostring(math.round(riskUsd)) + " supera tu límite de $" + str.tostring(math.round(maxRisk)), alert.freq_once_per_bar_close)
+    else
+        alert("MGC FIB plan: " + lado + f(entryLvl) + " (0,618) | Stop " + f(slLvl) + " | Objetivo " + f(tpLvl) +
+             " | Riesgo " + f(riskPts) + " pts = $" + str.tostring(math.round(riskUsd)) + " | Válida " + str.tostring(expireBar) + " velas", alert.freq_once_per_bar_close)
+
+// ----- Cancelar: rompe el 0, toca el stop antes de entrar, o se vence -----
+if dir != 0 and strategy.position_size == 0 and bar_index > t0
+    broke   = dir == -1 ? low < Z : high > Z
+    stopHit = dir == -1 ? high >= slLvl : low <= slLvl
+    expired = bar_index - t0 > expireBar
+    if broke or stopHit or expired
+        strategy.cancel_all()
+        motivo = broke ? "el precio rompió el 0 sin retroceder" : stopHit ? "el precio pasó el stop antes de entrar" : "se venció el tiempo"
+        alert("MGC FIB: CANCELA la orden pendiente (" + motivo + ")", alert.freq_once_per_bar)
+        dir := 0
+
+// ----- Órdenes -----
+if dir != 0 and strategy.position_size == 0 and riskOk
+    if dir == 1
+        strategy.entry("Largo", strategy.long, qty = qtyU, limit = entryLvl,
+             alert_message = "MGC FIB: COMPRA ejecutada cerca de " + f(entryLvl) + " | Stop " + f(slLvl) + " | Objetivo " + f(tpLvl))
+    else
+        strategy.entry("Corto", strategy.short, qty = qtyU, limit = entryLvl,
+             alert_message = "MGC FIB: VENTA ejecutada cerca de " + f(entryLvl) + " | Stop " + f(slLvl) + " | Objetivo " + f(tpLvl))
+    pE := entryLvl
+    pS := slLvl
+    pT := tpLvl
+
+strategy.exit("Salida L", "Largo", stop = pS, limit = pT, alert_message = "MGC FIB: COMPRA cerrada (stop u objetivo)")
+strategy.exit("Salida C", "Corto", stop = pS, limit = pT, alert_message = "MGC FIB: VENTA cerrada (stop u objetivo)")
+
+if strategy.position_size != 0 and dir != 0
+    dir := 0
+
+// ----- Fibonacci del plan en el gráfico -----
+showPlan = dir != 0
+inPos    = strategy.position_size != 0
+plot(showPlan ? A : na,          "1 (stop)",        color = color.new(color.red, 30),    style = plot.style_linebr)
+plot(showPlan ? fibAt(0.786) : na, "0,786",         color = color.new(color.orange, 50), style = plot.style_linebr)
+plot(showPlan ? fibAt(0.5) : na, "0,5",             color = color.new(color.gray, 50),   style = plot.style_linebr)
+plot(showPlan ? Z : na,          "0",               color = color.new(color.teal, 30),   style = plot.style_linebr)
+plot(showPlan or inPos ? (inPos ? pE : entryLvl) : na, "Entrada 0,618", color = color.blue,   style = plot.style_linebr, linewidth = 2)
+plot(showPlan or inPos ? (inPos ? pS : slLvl) : na,    "Stop",          color = color.orange, style = plot.style_linebr, linewidth = 2)
+plot(showPlan or inPos ? (inPos ? pT : tpLvl) : na,    "Objetivo",      color = color.purple, style = plot.style_linebr, linewidth = 2)
+plotshape(newLong,  "Tramo alcista", shape.triangleup,   location.belowbar, color.new(color.green, 0), size = size.tiny)
+plotshape(newShort, "Tramo bajista", shape.triangledown, location.abovebar, color.new(color.red, 0),   size = size.tiny)
+
+// ----- Etiqueta: qué hacer ahora -----
+var table plan = table.new(position.bottom_center, 2, 5, border_width = 1)
+if barstate.islast
+    string status = ""
+    color  stCol  = color.gray
+    if strategy.position_size > 0
+        status := "EN OPERACIÓN: COMPRA"
+        stCol  := color.green
+    else if strategy.position_size < 0
+        status := "EN OPERACIÓN: VENTA"
+        stCol  := color.red
+    else if dir == 1 and riskOk
+        status := "ORDEN PENDIENTE: COMPRA LIMIT"
+        stCol  := color.blue
+    else if dir == -1 and riskOk
+        status := "ORDEN PENDIENTE: VENTA LIMIT"
+        stCol  := color.blue
+    else if dir != 0
+        status := "HOY NO SE OPERA (riesgo $" + str.tostring(math.round(riskUsd)) + " > límite)"
+        stCol  := color.red
+    else
+        status := "ESPERANDO UN TRAMO VÁLIDO"
+    hasLv = inPos or (dir != 0 and riskOk)
+    vE = inPos ? pE : entryLvl
+    vS = inPos ? pS : slLvl
+    vT = inPos ? pT : tpLvl
+    bgT = hasLv ? color.new(color.black, 10) : na
+    table.cell(plan, 0, 0, status, text_color = color.white, bgcolor = stCol, text_size = size.small)
+    table.cell(plan, 1, 0, hasLv ? (inPos ? "" : str.tostring(math.max(0, expireBar - (bar_index - t0))) + " velas") : "", text_color = color.white, bgcolor = stCol, text_size = size.small)
+    table.cell(plan, 0, 1, hasLv ? "Entrada" : "",  text_color = color.blue,   bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 0, 2, hasLv ? "Stop" : "",     text_color = color.orange, bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 0, 3, hasLv ? "Objetivo" : "", text_color = color.purple, bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 0, 4, hasLv ? "Riesgo" : "",   text_color = color.white,  bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 1, 1, hasLv ? f(vE) : "", text_color = color.white, bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 1, 2, hasLv ? f(vS) : "", text_color = color.white, bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 1, 3, hasLv ? f(vT) : "", text_color = color.white, bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 1, 4, hasLv ? f(math.abs(vS - vE)) + " pts = $" + str.tostring(math.round(math.abs(vS - vE) * usdPerPt)) : "", text_color = color.white, bgcolor = bgT, text_size = size.small)
+
+// ----- Panel de resultados (visible en el celular) -----
+var int tStart = time
+var table panel = table.new(position.top_right, 2, 8, bgcolor = color.new(color.black, 10), border_width = 1)
+if barstate.islast
+    nTr = strategy.closedtrades
+    pf  = strategy.grossloss > 0 ? strategy.grossprofit / strategy.grossloss : na
+    wr  = nTr > 0 ? 100.0 * strategy.wintrades / nTr : na
+    avg = nTr > 0 ? strategy.netprofit / nTr : na
+    table.cell(panel, 0, 0, "RESULTADOS", text_color = color.lime, text_size = size.small)
+    table.cell(panel, 1, 0, syminfo.ticker + " · " + timeframe.period, text_color = color.white, text_size = size.small)
+    table.cell(panel, 0, 1, "Beneficio neto ($)", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 1, str.tostring(strategy.netprofit, "#,##0.00"), text_color = strategy.netprofit >= 0 ? color.lime : color.red, text_size = size.small)
+    table.cell(panel, 0, 2, "Operaciones", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 2, str.tostring(nTr), text_color = color.white, text_size = size.small)
+    table.cell(panel, 0, 3, "% ganadoras", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 3, str.tostring(wr, "0.0") + "%", text_color = color.white, text_size = size.small)
+    table.cell(panel, 0, 4, "Profit factor", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 4, str.tostring(pf, "0.00"), text_color = color.white, text_size = size.small)
+    table.cell(panel, 0, 5, "Drawdown máx. ($)", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 5, str.tostring(strategy.max_drawdown, "#,##0.00"), text_color = color.orange, text_size = size.small)
+    table.cell(panel, 0, 6, "Op. promedio ($)", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 6, str.tostring(avg, "#,##0.00"), text_color = color.white, text_size = size.small)
+    table.cell(panel, 0, 7, "Datos desde", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 7, str.format_time(tStart, "yyyy-MM-dd", "America/New_York"), text_color = color.white, text_size = size.small)

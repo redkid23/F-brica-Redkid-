@@ -22,7 +22,7 @@ strategy("Oro NY – Rango 9:30 (1 trade/día)",
      currency             = currency.USD,
      default_qty_type     = strategy.fixed,
      default_qty_value    = 1,
-     commission_type      = strategy.commission_cash_per_contract,
+     commission_type      = strategy.commission.cash_per_contract,
      commission_value     = 0.175,   // ≈ $0,35 por onza ida y vuelta (spread + comisión real del oro)
      slippage             = 0,
      margin_long          = 1,
