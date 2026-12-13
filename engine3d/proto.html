@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>RedKid 3D — prueba</title>
+<style>@font-face{font-family:Anton;src:url(fonts/Anton.woff2)}@font-face{font-family:"Lilita One";src:url(fonts/LilitaOne.woff2)}html,body{margin:0;background:#000}canvas{display:block}#gl{display:none}</style>
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+</head><body>
+<canvas id="gl" width="1080" height="1920"></canvas>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+const W = 1080, H = 1920;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, p) => a + (b - a) * p;
+const prog = (t, a, b) => clamp((t - a) / (b - a)), ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const easeBack = p => { const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+const rnd = i => { const x = Math.sin(i * 12.9898 + 78.233) * 43758.5453; return x - Math.floor(x); };
+
+const glc = document.getElementById('gl'), out = document.getElementById('out'), o2 = out.getContext('2d');
+const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H, false); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#1c130d');
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.55;
+const camera = new THREE.PerspectiveCamera(32, W / H, 0.05, 50);
+
+// ---------- texturas hechas por código ----------
+function canvasTex(w, h, draw, repeat) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); } return t;
+}
+const tilesTex = canvasTex(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#cfc6ba'; g.fillRect(0, 0, w, h);
+  const tw = 256, th = 128;
+  for (let r = 0; r < 8; r++) for (let x = (r % 2) * -tw / 2; x < w; x += tw) {
+    const v = (rnd(r * 13 + x) - .5) * 14; const gr = g.createLinearGradient(0, r * th, 0, r * th + th);
+    gr.addColorStop(0, `rgb(${246 + v},${242 + v},${234 + v})`); gr.addColorStop(1, `rgb(${228 + v},${222 + v},${212 + v})`);
+    g.fillStyle = gr; g.beginPath(); g.roundRect(x + 5, r * th + 5, tw - 10, th - 10, 10); g.fill();
+  }
+}, [3, 3]);
+const woodTex = canvasTex(1024, 1024, (g, w, h) => {
+  g.fillStyle = '#a8703f'; g.fillRect(0, 0, w, h);
+  for (let p = 0; p < 6; p++) { g.fillStyle = `rgba(${p % 2 ? 90 : 140},${p % 2 ? 50 : 85},20,0.18)`; g.fillRect(p * (w / 6), 0, w / 6, h); g.fillStyle = 'rgba(40,20,5,0.35)'; g.fillRect(p * (w / 6), 0, 3, h); }
+  for (let i = 0; i < 400; i++) { const x = rnd(i) * w, y0 = rnd(i + 3) * h; g.strokeStyle = `rgba(60,30,10,${0.05 + rnd(i + 9) * .1})`; g.lineWidth = 1 + rnd(i + 1) * 2;
+    g.beginPath(); g.moveTo(x, y0); g.bezierCurveTo(x + 6, y0 + 80, x - 6, y0 + 160, x + 3, y0 + 260); g.stroke(); }
+}, [1, 1]);
+const softTex = canvasTex(128, 128, (g, w, h) => { const r = g.createRadialGradient(64, 64, 0, 64, 64, 64); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+const rkTex = canvasTex(256, 256, (g) => { g.fillStyle = '#E0312B'; g.beginPath(); g.arc(128, 128, 124, 0, 7); g.fill(); g.fillStyle = '#fff'; g.font = 'bold 120px sans-serif'; g.textAlign = 'center'; g.fillText('RK', 128, 170); });
+
+const M = {
+  tile: new THREE.MeshStandardMaterial({ map: tilesTex, roughness: .35 }),
+  wood: new THREE.MeshStandardMaterial({ map: woodTex, roughness: .55 }),
+  woodSide: new THREE.MeshStandardMaterial({ color: '#5e3b20', roughness: .7 }),
+  iron: new THREE.MeshStandardMaterial({ color: '#232326', roughness: .38, metalness: .75 }),
+  steel: new THREE.MeshStandardMaterial({ color: '#b9bec5', roughness: .25, metalness: 1 }),
+  cloth: new THREE.MeshStandardMaterial({ color: '#f7f5f0', roughness: .85 }),
+  skin: new THREE.MeshPhysicalMaterial({ color: '#efb98c', roughness: .55, sheen: .4, sheenColor: new THREE.Color('#ffcdb0') }),
+  skinD: new THREE.MeshStandardMaterial({ color: '#e29a6c', roughness: .5 }),
+  hair: new THREE.MeshStandardMaterial({ color: '#3a2418', roughness: .6 }),
+  eye: new THREE.MeshStandardMaterial({ color: '#111', roughness: .08, metalness: .1 }),
+  red: new THREE.MeshStandardMaterial({ color: '#d42a24', roughness: .6 }),
+  mouth: new THREE.MeshStandardMaterial({ color: '#6b1717', roughness: .6 }),
+  button: new THREE.MeshStandardMaterial({ color: '#ded6ca', roughness: .4 }),
+  flame: new THREE.MeshBasicMaterial({ color: '#4f8cff', transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false }),
+};
+const add = (geo, mat, x = 0, y = 0, z = 0, parent = scene, shadow = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = shadow; m.receiveShadow = true; parent.add(m); return m; };
+
+// ---------- cocina ----------
+add(new THREE.PlaneGeometry(6, 4), M.tile, 0, 1.6, -1.3);
+const counter = add(new THREE.BoxGeometry(4, .9, 1.4), [M.woodSide, M.woodSide, M.wood, M.woodSide, M.woodSide, M.woodSide], 0, .45, -.2);
+add(new THREE.BoxGeometry(4, .04, .04), M.steel, 0, .9, .5);
+// estante con riel de comandas (detalle de cocina real)
+add(new THREE.BoxGeometry(2.4, .035, .03), M.steel, 0, 1.95, -1.25);
+// fogón
+const burner = add(new THREE.CylinderGeometry(.2, .22, .03, 48), M.iron, -.1, .915, .05);
+for (let i = 0; i < 4; i++) { const b = add(new THREE.BoxGeometry(.46, .015, .02), M.iron, -.1, .94, .05); b.rotation.y = i * Math.PI / 4; }
+const flames = [];
+for (let i = 0; i < 18; i++) { const a = i / 18 * Math.PI * 2; const f = add(new THREE.ConeGeometry(.012, .05, 8), M.flame, -.1 + Math.cos(a) * .09, .95, .05 + Math.sin(a) * .09, scene, false); flames.push(f); }
+// sartén de hierro (torno)
+const panG = new THREE.Group(); panG.position.set(-.1, .955, .05); scene.add(panG);
+const prof = [[0, 0], [.15, 0], [.165, .006], [.175, .045], [.18, .05], [.172, .05], [.162, .012], [.15, .008], [0, .008]].map(([x, y]) => new THREE.Vector2(x, y));
+add(new THREE.LatheGeometry(prof, 64), M.iron, 0, 0, 0, panG);
+const handle = add(new RoundedBoxGeometry(.24, .025, .04, 4, .012), M.iron, .29, .045, 0, panG); handle.rotation.z = .12;
+// carne al pastor (trozos orgánicos)
+function organicBox(w, h, d, seed) { const g = new RoundedBoxGeometry(w, h, d, 3, Math.min(h, d) * .45); const p = g.attributes.position;
+  const col = new Float32Array(p.count * 3);
+  for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const n = Math.sin(x * 60 + seed) * Math.cos(z * 55 + seed * 2) * .004; p.setXYZ(i, x + n, y + n * 1.5, z - n);
+    const edge = Math.min(1, (Math.abs(x) / (w / 2)) ** 6 + (Math.abs(z) / (d / 2)) ** 6); const c = 1 - edge * .55 - rnd(i + seed) * .15; col.set([c, c, c], i * 3); }
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.computeVertexNormals(); return g; }
+const meatMat = new THREE.MeshPhysicalMaterial({ color: '#f2a08f', roughness: .45, clearcoat: .35, clearcoatRoughness: .5, vertexColors: true });
+const meats = [];
+for (let i = 0; i < 2; i++) { const m = add(organicBox(.13, .018, .085, i * 7), meatMat, -.1 + (i ? .05 : -.06), .975, .05 + (i ? -.035 : .04), panG.parent); m.rotation.y = i ? .5 : -.3; meats.push(m); }
+// piña
+const pineMat = new THREE.MeshPhysicalMaterial({ color: '#f3c440', roughness: .35, clearcoat: .6 });
+const pines = []; for (let i = 0; i < 2; i++) { const p = add(new THREE.CylinderGeometry(.05, .05, .014, 40), pineMat, -.1 + (i ? .09 : -.1), .975, .05 + (i ? .07 : -.07)); const ring = add(new THREE.TorusGeometry(.05, .006, 8, 40), new THREE.MeshStandardMaterial({ color: '#b07a1f', roughness: .6 }), 0, 0, 0, p); ring.rotation.x = Math.PI / 2; pines.push(p); }
+// vapor y chispas
+const steamMat = new THREE.SpriteMaterial({ map: softTex, color: '#ffffff', transparent: true, opacity: .25, depthWrite: false });
+const steam = []; for (let i = 0; i < 14; i++) { const s = new THREE.Sprite(steamMat.clone()); scene.add(s); steam.push(s); }
+const sparkMat = new THREE.SpriteMaterial({ map: softTex, color: '#ffc46b', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false });
+const sparks = []; for (let i = 0; i < 24; i++) { const s = new THREE.Sprite(sparkMat.clone()); s.scale.setScalar(.012); scene.add(s); sparks.push(s); }
+
+// ---------- RedKid 3D ----------
+const chef = new THREE.Group(); chef.position.set(.45, 0, -.95); chef.rotation.y = -.3; chef.scale.setScalar(.9); scene.add(chef);
+const belly = add(new THREE.SphereGeometry(.36, 48, 32), M.cloth, 0, 1.08, 0, chef); belly.scale.set(1, 1.08, .92);
+for (const by of [1.24, 1.12, 1.0]) for (const bx of [-.1, .1]) add(new THREE.SphereGeometry(.016, 16, 12), M.button, bx, by, .325 - Math.abs(1.12 - by) * .2, chef);
+const neck = add(new THREE.ConeGeometry(.12, .12, 3), M.red, 0, 1.43, .1, chef); neck.rotation.set(Math.PI, 0, 0);
+const head = new THREE.Group(); head.position.set(0, 1.62, .02); chef.add(head);
+add(new THREE.SphereGeometry(.2, 48, 32), M.skin, 0, 0, 0, head);
+for (const sx of [-1, 1]) { add(new THREE.SphereGeometry(.045, 24, 16), M.skin, sx * .195, -.01, -.02, head);
+  add(new THREE.SphereGeometry(.026, 24, 16), M.eye, sx * .072, .045, .178, head);
+  const hl = add(new THREE.SphereGeometry(.008, 12, 8), new THREE.MeshBasicMaterial({ color: '#fff' }), sx * .072 + .008, .055, .2, head, false);
+  const brow = add(new THREE.CapsuleGeometry(.012, .06, 6, 12), M.hair, sx * .075, .1, .17, head); brow.rotation.z = Math.PI / 2 + sx * .15;
+  const cheek = add(new THREE.SphereGeometry(.04, 20, 16), new THREE.MeshStandardMaterial({ color: '#f08b7a', roughness: .7, transparent: true, opacity: .55 }), sx * .115, -.03, .145, head, false); cheek.scale.set(1, .6, .4); }
+add(new THREE.SphereGeometry(.055, 32, 24), M.skinD, 0, .0, .2, head);
+const mouth = add(new THREE.SphereGeometry(.05, 24, 16), M.mouth, 0, -.1, .165, head); mouth.scale.set(1, .35, .5);
+// bigote rizado: cadena de esferas que adelgaza
+for (const sx of [-1, 1]) { const curve = new THREE.CatmullRomCurve3([new THREE.Vector3(0, -.045, .205), new THREE.Vector3(sx * .07, -.06, .2), new THREE.Vector3(sx * .14, -.04, .16), new THREE.Vector3(sx * .17, .0, .12), new THREE.Vector3(sx * .145, .02, .12)]);
+  for (let k = 0; k <= 26; k++) { const u = k / 26, p = curve.getPoint(u); add(new THREE.SphereGeometry(lerp(.034, .01, u), 16, 12), M.hair, p.x, p.y, p.z, head); } }
+// gorro
+add(new THREE.CylinderGeometry(.19, .2, .12, 48), M.cloth, 0, .2, 0, head);
+for (const [x, y, z, r] of [[-.1, .33, 0, .13], [.1, .33, 0, .13], [0, .38, 0, .15], [0, .33, .08, .12], [0, .33, -.08, .12]]) add(new THREE.SphereGeometry(r, 32, 24), M.cloth, x, y, z, head);
+const badge = add(new THREE.CircleGeometry(.045, 32), new THREE.MeshStandardMaterial({ map: rkTex, roughness: .5 }), 0, .2, .199, head, false);
+// brazos
+function arm(side) { const g = new THREE.Group(); g.position.set(side * .33, 1.28, .02); chef.add(g);
+  const up = add(new THREE.CapsuleGeometry(.07, .22, 8, 16), M.cloth, 0, -.15, 0, g); const elbow = new THREE.Group(); elbow.position.set(0, -.3, 0); g.add(elbow);
+  add(new THREE.CapsuleGeometry(.062, .18, 8, 16), M.cloth, 0, -.12, 0, elbow); add(new THREE.CylinderGeometry(.066, .066, .03, 24), M.red, 0, -.23, 0, elbow);
+  const hand = add(new THREE.SphereGeometry(.065, 24, 16), M.skin, 0, -.29, 0, elbow); const finger = add(new THREE.CapsuleGeometry(.02, .07, 6, 10), M.skin, 0, -.35, .02, elbow);
+  return { g, elbow, finger }; }
+const armL = arm(-1), armR = arm(1);
+
+// ---------- luces ----------
+scene.add(new THREE.HemisphereLight('#ffe9cf', '#3a2614', .55));
+const key = new THREE.DirectionalLight('#ffe2bd', 2.6); key.position.set(-2.2, 3.2, 1.8); key.castShadow = true;
+key.shadow.mapSize.set(2048, 2048); key.shadow.camera.left = -1.5; key.shadow.camera.right = 1.5; key.shadow.camera.top = 2.2; key.shadow.camera.bottom = -.5; key.shadow.radius = 6; key.shadow.bias = -.0004; scene.add(key);
+const rim = new THREE.DirectionalLight('#9fc4ff', 1.1); rim.position.set(2.5, 2.2, -2); scene.add(rim);
+const fireLight = new THREE.PointLight('#ff8a3c', .6, 1.2); fireLight.position.set(-.1, 1.0, .05); scene.add(fireLight);
+
+// ---------- 2D encima (marca y títulos, estilo nuevo) ----------
+function overlay(t) {
+  const g = o2; g.drawImage(glc, 0, 0);
+  // viñeta y grano
+  const vg = g.createRadialGradient(W / 2, H * .5, H * .3, W / 2, H * .5, H * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.45)'); g.fillStyle = vg; g.fillRect(0, 0, W, H);
+  const top = g.createLinearGradient(0, 0, 0, 520); top.addColorStop(0, 'rgba(10,6,3,0.75)'); top.addColorStop(1, 'rgba(10,6,3,0)'); g.fillStyle = top; g.fillRect(0, 0, W, 520);
+  const a = ease(prog(t, .2, .8));
+  g.save(); g.globalAlpha = a; g.translate(0, (1 - a) * 30);
+  g.fillStyle = '#E0312B'; g.fillRect(64, 150, 8, 150);
+  g.font = '600 30px Inter'; g.fillStyle = 'rgba(255,255,255,0.75)'; g.fillText('PASO 3 DE 5  ·  REDKID', 96, 178);
+  g.font = '128px Anton'; g.fillStyle = '#fff'; g.fillText('A LA', 92, 300); const w = g.measureText('A LA ').width; g.fillStyle = '#FF4A3D'; g.fillText('PLANCHA', 92 + w, 300);
+  g.font = 'italic 500 40px Inter'; g.fillStyle = 'rgba(255,255,255,0.8)'; g.fillText('Sear in batches', 96, 360);
+  g.restore();
+  // subtítulo de la voz (abajo, estilo documental)
+  const s = ease(prog(t, 1.0, 1.4)) * (1 - prog(t, 5.6, 6));
+  if (s > 0) { g.save(); g.globalAlpha = s; g.font = '600 50px Inter'; const txt = 'Sartén muy caliente, y pocas a la vez.'; const tw = g.measureText(txt).width;
+    g.fillStyle = 'rgba(10,6,3,0.6)'; g.beginPath(); g.roundRect(W / 2 - tw / 2 - 30, 1560, tw + 60, 84, 20); g.fill(); g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(txt, W / 2, 1617); g.restore(); }
+  // sello secreto, nuevo estilo
+  const b = easeBack(prog(t, 3.4, 3.8));
+  if (b > 0) { g.save(); g.translate(W / 2, 1450); g.scale(b, b); g.rotate(-.03); g.fillStyle = '#FFC93C'; g.beginPath(); g.roundRect(-330, -46, 660, 92, 46); g.fill();
+    g.fillStyle = '#1D1D1F'; g.font = '700 26px "JetBrains Mono"'; g.textAlign = 'center'; g.fillText('ERROR DE NOVATO: SARTÉN LLENA = CARNE GRIS', 0, 10); g.restore(); }
+  // grano
+  g.save(); g.globalAlpha = .06; g.globalCompositeOperation = 'overlay'; for (let i = 0; i < 1800; i++) { g.fillStyle = rnd(i + t * 31) > .5 ? '#fff' : '#000'; g.fillRect(rnd(i * 3 + t) * W, rnd(i * 7 + t * 2) * H, 3, 3); } g.restore();
+}
+
+// ---------- animación ----------
+window.render = function (t) {
+  // cámara: entra despacio y gira un poco (dolly)
+  const k = ease(prog(t, 0, 6));
+  camera.position.set(lerp(-.7, -.35, k), lerp(2.05, 1.85, k), lerp(3.7, 3.05, k)); camera.lookAt(lerp(.05, .08, k), lerp(1.22, 1.16, k), -.3);
+  // llamas
+  flames.forEach((f, i) => { const s = .8 + .35 * Math.sin(t * 25 + i * 1.7); f.scale.set(1, s, 1); });
+  fireLight.intensity = .55 + .1 * Math.sin(t * 30);
+  // carne: color crudo→adobo→caramelo, voltea
+  meats.forEach((m, i) => { const fl = prog(t, 1.6 + i * .35, 2.2 + i * .35); m.position.y = .975 + Math.sin(Math.PI * fl) * .12; m.rotation.x = Math.PI * fl;
+    const c = new THREE.Color('#b8321e').lerp(new THREE.Color('#7a2a10'), fl > .5 ? .7 : prog(t, 0, 1.6) * .3); m.material.color.copy(c); });
+  pines.forEach((p, i) => { const q = prog(t, 3.5 + i * .15, 3.9 + i * .15), d = easeBack(q); p.visible = q > 0; p.position.y = .975 + (1 - d) * .25; p.material.color.set(new THREE.Color('#f3c440').lerp(new THREE.Color('#d4902a'), prog(t, 4, 6) * .6)); });
+  steam.forEach((s, i) => { const ph = (t * .45 + i / steam.length) % 1; s.position.set(-.1 + Math.sin(i * 3.1 + t) * .08, 1.0 + ph * .55, .05 + Math.cos(i * 2.3) * .05); s.scale.setScalar(.08 + ph * .22); s.material.opacity = Math.sin(Math.PI * ph) * .22; });
+  sparks.forEach((s, i) => { const ph = (t * 1.6 + rnd(i)) % 1; s.position.set(-.1 + (rnd(i + 3) - .5) * .25, .99 + ph * .09 * (1 + rnd(i)), .05 + (rnd(i + 5) - .5) * .2); s.material.opacity = 1 - ph; });
+  // chef: respira, habla, señala la sartén y luego saluda
+  belly.scale.set(1 + Math.sin(t * 3) * .012, 1.08, .92);
+  head.rotation.set(Math.sin(t * 1.3) * .05 - .05, Math.sin(t * .9) * .12 - .15, Math.sin(t * 1.1) * .04);
+  mouth.scale.y = .25 + .35 * Math.abs(Math.sin(t * 11)) * (Math.sin(t * 2.2) > -.3 ? 1 : .2);
+  armR.g.rotation.set(-.2, 0, .35); armR.elbow.rotation.set(-.9, 0, -.2);
+  const point = ease(prog(t, .6, 1.2)) * (1 - ease(prog(t, 4.6, 5.0)));
+  armL.g.rotation.set(lerp(-.1, -1.25, point), lerp(0, .35, point), lerp(-.35, -.55, point)); armL.elbow.rotation.set(lerp(-.6, -.25, point) + Math.sin(t * 6) * .05 * point, 0, 0);
+  if (t > 4.8) { const w = Math.sin((t - 4.8) * 12) * .4; armR.g.rotation.set(-2.4, 0, .5 + w * .3); armR.elbow.rotation.set(-.6 + w, 0, 0); }
+  renderer.render(scene, camera);
+  overlay(t);
+};
+window.ready = true;
+</script></body></html>
