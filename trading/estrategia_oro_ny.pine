@@ -1,0 +1,124 @@
+//@version=6
+// =====================================================================
+//  ESTRATEGIA DEL ORO – RUPTURA DEL RANGO DE APERTURA DE NUEVA YORK
+//  (basada en las reglas del video "La Estrategia del Oro que Gana 7 de Cada 10 Veces")
+//
+//  Regla 1: a las 9:30 (hora de Nueva York) se marca el máximo y el mínimo
+//           de la vela de 5 minutos 9:30–9:35.
+//  Regla 2: en 1 minuto se espera a que una vela CIERRE fuera de ese rango.
+//  Regla 3: cierra arriba = COMPRA; cierra abajo = VENTA.
+//  Stop: al otro lado del rango.  Objetivo: X veces el riesgo (por defecto 2R).
+//  1 operación al día, 1 % de riesgo por operación, solo en el oro (XAUUSD).
+//
+//  Uso: gráfico de XAUUSD en 1 minuto (también funciona en 5 minutos).
+// =====================================================================
+strategy("Oro NY – Rango 9:30 (1 trade/día)",
+     overlay              = true,
+     initial_capital      = 10000,
+     currency             = currency.USD,
+     default_qty_type     = strategy.fixed,
+     default_qty_value    = 1,
+     commission_type      = strategy.commission_cash_per_order,
+     commission_value     = 0,
+     slippage             = 2,
+     margin_long          = 1,
+     margin_short         = 1,
+     calc_on_every_tick   = false)
+
+// ─────────────── Parámetros ───────────────
+grpH = "Horario (hora de Nueva York)"
+tz          = input.string("America/New_York", "Zona horaria", group = grpH)
+rangeSess   = input.session("0930-0935", "Vela del rango (Regla 1)", group = grpH)
+tradeSess   = input.session("0935-1200", "Ventana para entrar", group = grpH)
+closeAtEnd  = input.bool(true, "Cerrar la operación a la hora límite", group = grpH)
+closeHour   = input.int(15, "Hora límite (h)", minval = 0, maxval = 23, group = grpH)
+closeMin    = input.int(55, "Hora límite (min)", minval = 0, maxval = 59, group = grpH)
+
+grpR = "Riesgo y salidas"
+rr          = input.float(2.0, "Objetivo (veces el riesgo, R)", minval = 0.5, step = 0.25, group = grpR)
+slMode      = input.string("Lado opuesto del rango", "Ubicación del stop",
+                 options = ["Lado opuesto del rango", "Mitad del rango"], group = grpR)
+useRisk     = input.bool(true, "Calcular el tamaño por % de riesgo", group = grpR)
+riskPct     = input.float(1.0, "Riesgo por operación (%)", minval = 0.1, step = 0.1, group = grpR)
+fixedQty    = input.float(1.0, "Tamaño fijo (si no usas % de riesgo)", minval = 0.01, group = grpR)
+
+grpF = "Filtros"
+allowLong   = input.bool(true, "Permitir compras", group = grpF)
+allowShort  = input.bool(true, "Permitir ventas", group = grpF)
+maxRangePts = input.float(0.0, "Rango máximo en $ (0 = sin límite)", minval = 0, group = grpF)
+startDate   = input.time(timestamp("2014-01-01T00:00:00"), "Probar desde", group = grpF)
+endDate     = input.time(timestamp("2030-12-31T00:00:00"), "Probar hasta", group = grpF)
+
+if timeframe.in_seconds() > 300
+    runtime.error("Usa un gráfico de 1 o 5 minutos para esta estrategia.")
+
+// ─────────────── Sesiones y día ───────────────
+inRange  = not na(time(timeframe.period, rangeSess, tz))
+inTrade  = not na(time(timeframe.period, tradeSess, tz))
+dayNY    = dayofmonth(time, tz)
+newDay   = dayNY != dayNY[1]
+inDates  = time >= startDate and time <= endDate
+nowMin   = hour(time, tz) * 60 + minute(time, tz)
+pastEnd  = nowMin >= closeHour * 60 + closeMin
+
+// ─────────────── Regla 1: marcar el rango ───────────────
+var float rHi       = na
+var float rLo       = na
+var bool  rangeOk   = false
+var bool  tradedDay = false
+var float slLvl     = na
+var float tpLvl     = na
+
+if newDay
+    rHi       := na
+    rLo       := na
+    rangeOk   := false
+    tradedDay := false
+
+if inRange
+    rHi := na(rHi) ? high : math.max(rHi, high)
+    rLo := na(rLo) ? low  : math.min(rLo, low)
+
+if not inRange and inRange[1] and not na(rHi)
+    rangeOk := maxRangePts == 0 or (rHi - rLo) <= maxRangePts
+
+// ─────────────── Reglas 2 y 3: cierre fuera del rango ───────────────
+canTrade = rangeOk and inTrade and not tradedDay and strategy.position_size == 0 and inDates
+
+f_qty(dist) =>
+    float q = useRisk ? (strategy.equity * riskPct / 100.0) / (dist * syminfo.pointvalue) : fixedQty
+    math.max(math.round(q, 2), 0.01)
+
+if canTrade and close > rHi and allowLong
+    float stop = slMode == "Lado opuesto del rango" ? rLo : (rHi + rLo) / 2
+    float dist = close - stop
+    if dist > 0
+        slLvl := stop
+        tpLvl := close + rr * dist
+        strategy.entry("Compra", strategy.long, qty = f_qty(dist))
+        strategy.exit("SL/TP Compra", "Compra", stop = slLvl, limit = tpLvl)
+        tradedDay := true
+        alert("ORO NY: COMPRA  | Entrada≈" + str.tostring(close, format.mintick) + "  SL " + str.tostring(slLvl, format.mintick) + "  TP " + str.tostring(tpLvl, format.mintick), alert.freq_once_per_bar_close)
+
+if canTrade and close < rLo and allowShort and not tradedDay
+    float stop = slMode == "Lado opuesto del rango" ? rHi : (rHi + rLo) / 2
+    float dist = stop - close
+    if dist > 0
+        slLvl := stop
+        tpLvl := close - rr * dist
+        strategy.entry("Venta", strategy.short, qty = f_qty(dist))
+        strategy.exit("SL/TP Venta", "Venta", stop = slLvl, limit = tpLvl)
+        tradedDay := true
+        alert("ORO NY: VENTA  | Entrada≈" + str.tostring(close, format.mintick) + "  SL " + str.tostring(slLvl, format.mintick) + "  TP " + str.tostring(tpLvl, format.mintick), alert.freq_once_per_bar_close)
+
+// Cierre forzado a la hora límite (no dejar la operación abierta de un día a otro)
+if closeAtEnd and pastEnd and strategy.position_size != 0
+    strategy.close_all(comment = "Cierre por hora")
+
+// ─────────────── Dibujo en el gráfico ───────────────
+showLvls = not na(rHi) and not inRange
+plot(showLvls ? rHi : na, "Máximo del rango", color.new(color.teal, 0), 2, plot.style_linebr)
+plot(showLvls ? rLo : na, "Mínimo del rango", color.new(color.orange, 0), 2, plot.style_linebr)
+plot(strategy.position_size != 0 ? slLvl : na, "Stop loss",   color.new(color.red, 0),   1, plot.style_linebr)
+plot(strategy.position_size != 0 ? tpLvl : na, "Take profit", color.new(color.green, 0), 1, plot.style_linebr)
+bgcolor(inRange ? color.new(color.gray, 80) : na, title = "Vela del rango 9:30–9:35")
