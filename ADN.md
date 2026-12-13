@@ -38,7 +38,9 @@ Formato propio, nada que ver con otros creadores:
 3. **POV**: las manos del espectador hacen la receta (mise en place con etiquetas ES/EN, adobo, picar).
 4. **Planos de cine**: sartén de cerca, error de novato en rojo, sello "SECRETO", emplatado cenital.
 5. **¡Servicio!**: plato al pase bajo las lámparas de calor, campana, ticket al pincho.
-6. **Cierre**: logo RedKid + "PRÓXIMA ORDEN #0X → ?" (cada video es la orden siguiente: serie).
+6. **El mesero se lo lleva**: entra su brazo, toma el plato "→ MESA X" y RedKid dice buen provecho.
+7. **Cierre**: logo RedKid + "¿QUÉ ORDEN COCINO AHORA? Comenta la receta que quieres ver" + SÍGUEME + "PRÓXIMA ORDEN #0X → ?".
+**País de la receta** (campo `pais` en engine3d/ordenes/X.json, ver engine3d/paises.js): las letras usan los colores de su bandera y el chef se viste como en esa cocina (MX taquero: filipina blanca, delantal de sarape, paliacate; IT: chaqueta blanca, gorro alto, pañuelo tricolor; VE: arepera con gorra tricolor).
 Siempre visibles: chip del ticket arriba a la izquierda y cronómetro de la orden arriba a la derecha.
 Letras: Unbounded (títulos), Archivo Black (subtítulos palabra a palabra), IBM Plex Mono (tickets/etiquetas).
 Sonido: lo-fi de cocina propio (tools/audio3d.py) + impresora, campana, chisporroteo, cuchillo.

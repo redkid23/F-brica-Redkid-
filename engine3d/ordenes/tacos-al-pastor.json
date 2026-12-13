@@ -1,19 +1,76 @@
 {
   "receta": "tacos-al-pastor",
   "titulo": "TACOS AL PASTOR",
-  "orden": { "num": "07", "mesa": "4", "hora": "19:42  ·  SÁB", "items": ["3x TACOS PASTOR"], "notas": ["con piña", "extra cilantro"] },
+  "orden": {
+    "num": "07",
+    "mesa": "4",
+    "hora": "19:42  ·  SÁB",
+    "items": [
+      "3x TACOS PASTOR"
+    ],
+    "notas": [
+      "con piña",
+      "extra cilantro"
+    ]
+  },
   "acento": "es-MX",
-  "total": 41,
+  "total": 46,
   "voz": [
-    { "t": 0.4,  "dur": 3.2, "texto": "Entra una orden..." },
-    { "t": 5.6,  "dur": 2.6, "texto": "¡Oído! Tres tacos al pastor." },
-    { "t": 8.9,  "dur": 4.0, "texto": "Espaldilla de cerdo, chiles, achiote, piña y tortillas." },
-    { "t": 13.3, "dur": 4.1, "texto": "Adobo de chiles y achiote. Baña bien la carne y a la nevera." },
-    { "t": 17.8, "dur": 2.4, "texto": "Sartén llena... carne gris." },
-    { "t": 20.5, "dur": 3.4, "texto": "Sartén bien caliente y pocas a la vez." },
-    { "t": 24.3, "dur": 4.5, "texto": "Secreto de taquería: pica la carne y redórala." },
-    { "t": 29.3, "dur": 4.1, "texto": "Tortilla caliente, carne, piña, cebolla y cilantro." },
-    { "t": 34.8, "dur": 1.6, "texto": "¡Servicio!" },
-    { "t": 37.9, "dur": 2.8, "texto": "Sígueme para la próxima orden." }
-  ]
+    {
+      "t": 0.4,
+      "dur": 3.2,
+      "texto": "Entra una orden..."
+    },
+    {
+      "t": 5.6,
+      "dur": 2.6,
+      "texto": "¡Oído! Tres tacos al pastor."
+    },
+    {
+      "t": 8.9,
+      "dur": 4.0,
+      "texto": "Espaldilla de cerdo, chiles, achiote, piña y tortillas."
+    },
+    {
+      "t": 13.3,
+      "dur": 4.1,
+      "texto": "Adobo de chiles y achiote. Baña bien la carne y a la nevera."
+    },
+    {
+      "t": 17.8,
+      "dur": 2.4,
+      "texto": "Sartén llena... carne gris."
+    },
+    {
+      "t": 20.5,
+      "dur": 3.4,
+      "texto": "Sartén bien caliente y pocas a la vez."
+    },
+    {
+      "t": 24.3,
+      "dur": 4.5,
+      "texto": "Secreto de taquería: pica la carne y redórala."
+    },
+    {
+      "t": 29.3,
+      "dur": 4.1,
+      "texto": "Tortilla caliente, carne, piña, cebolla y cilantro."
+    },
+    {
+      "t": 34.8,
+      "dur": 1.6,
+      "texto": "¡Servicio!"
+    },
+    {
+      "t": 38.2,
+      "dur": 2.0,
+      "texto": "¡Mesa cuatro, buen provecho!"
+    },
+    {
+      "t": 40.8,
+      "dur": 4.8,
+      "texto": "¿Qué receta quieres ver ahora? Escríbela en los comentarios y sígueme."
+    }
+  ],
+  "pais": "MX"
 }

@@ -52,7 +52,7 @@ for t in np.arange(.6, 3.2, .08):  # impresora térmica
     put(fx, t, np.sign(np.sin(2 * np.pi * 210 * np.arange(int(.06 * SR)) / SR)) * env(int(.06 * SR), .002, .02), .05)
 put(fx, 4.95, hp(noise(.12), .3) * env(int(.12 * SR), .001, .04), .35)  # arranca el ticket
 put(fx, 6.1, tone(880, .3, (1, .4), .12), .1)
-for sh in [3.8, 8.6, 13, 17.5, 20.3, 24, 26.6, 29, 33.5, 37.5]:  # whoosh en cada corte
+for sh in [3.8, 8.6, 13, 17.5, 20.3, 24, 26.6, 29, 33.5, 37.5, 40.3]:  # whoosh en cada corte
     w = hp(noise(.3), .2) * np.sin(np.linspace(0, np.pi, int(.3 * SR))) ** 2; put(fx, sh - .15, w, .12)
 for t in [9.0, 9.8, 10.4, 11.0, 11.6, 16.3]: put(fx, t, tone(620, .1, (1,), .03) + tone(930, .1, (1,), .02), .2)  # pops de etiqueta
 put(fx, 17.8, np.sign(np.sin(2 * np.pi * 110 * np.arange(int(.35 * SR)) / SR)) * env(int(.35 * SR), .005, .2), .08)  # error
@@ -67,6 +67,8 @@ for t in [29.1, 29.25, 29.4, 29.8, 30.1, 30.4, 30.9, 31.5, 32.0, 32.5, 32.62]: p
 bell = sum(a * np.sin(2 * np.pi * f * np.arange(int(2.5 * SR)) / SR) * np.exp(-np.arange(int(2.5 * SR)) / SR / d) for f, a, d in [(1870, 1, .9), (4920, .35, .4), (2950, .2, .6), (7400, .1, .2)])
 put(fx, 34.72, bell, .3)
 put(fx, 36.6, lp(noise(.08), .3) * env(int(.08 * SR), .001, .03), .4)  # ticket al pincho
+put(fx, 38.25, hp(noise(.25), .4) * env(int(.25 * SR), .01, .08), .15)  # el mesero toma el plato
+for i in range(3): put(fx, 41.2 + i * .25, tone(1200 + i * 200, .08, (1,), .03), .12)  # burbuja de comentario
 # ---------- voz + ducking ----------
 with wave.open(voz_path) as w: voz = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(float) / 32768
 voz = np.pad(voz, (0, max(0, N - len(voz))))[:N]

@@ -13,7 +13,8 @@ html,body{margin:0;background:#000}canvas{display:block}#gl{display:none}</style
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { buildKitchen, ticketTexture, makeTicket, organicSlab, meatMat, pan, board, knife, bowl, plate, tortilla, pineSlice, chile, bits, softTex, add, rnd, COUNTER_Y, M, canvasTex } from './kitchen.js';
-import { buildChef, Arm, face, reach, setGrip } from './character.js';
+import { buildChef, Arm, face, reach, setGrip, skin } from './character.js';
+import { pais } from './paises.js';
 
 const ORDEN = await (await fetch('ordenes/' + (new URLSearchParams(location.search).get('o') || 'tacos-al-pastor') + '.json')).json();
 await Promise.all(['800 40px Unbounded', '600 40px "IBM Plex Mono"', '40px "Archivo Black"'].map(f => document.fonts.load(f)));
@@ -47,7 +48,10 @@ for (let i = 0; i < 18; i++) { const s = new THREE.Sprite(new THREE.SpriteMateri
   s.position.set((rnd(i + 1) - .5) * 6, 1.2 + rnd(i + 2) * 1.6, 3 + rnd(i + 3) * 2); s.scale.setScalar(.15 + rnd(i + 4) * .25); scene.add(s); }
 
 const K = buildKitchen(scene);
-const C = buildChef(scene);
+const P = pais(ORDEN);
+const C = buildChef(scene, P.ropa);
+// el mesero que se lleva el plato (solo se ve su brazo: camisa blanca, chaleco negro)
+const waiter = new Arm(scene, -1, new THREE.MeshStandardMaterial({ color: '#f5f5f2', roughness: .7 }), .36, .36, skin); waiter.visible = false;
 const CHEF_A = V(0, 0, -.66);
 
 // ---------- ticket ----------
@@ -95,7 +99,7 @@ const povL = new Arm(scene, 1), povR = new Arm(scene, -1);
 // ---------- planos (timeline) ----------
 const SH = [
   ['print', 0, 3.8], ['take', 3.8, 8.6], ['mise', 8.6, 13], ['adobo', 13, 17.5], ['error', 17.5, 20.3], ['plancha', 20.3, 24],
-  ['pica', 24, 26.6], ['redora', 26.6, 29], ['plato', 29, 33.5], ['servicio', 33.5, 37.5], ['fin', 37.5, 41.2]];
+  ['pica', 24, 26.6], ['redora', 26.6, 29], ['plato', 29, 33.5], ['servicio', 33.5, 37.5], ['mesero', 37.5, 40.3], ['fin', 40.3, ORDEN.total + .2]];
 const shotAt = t => SH.find(s => t < s[2]) || SH[SH.length - 1];
 const TIEMPOS = window.TIEMPOS || null;   // duraciones reales de la voz (las inyecta el render)
 
@@ -110,7 +114,7 @@ const MEAT_RAW = new THREE.Color('#f0a090'), MEAT_ADOBO = new THREE.Color('#b828
 window.render = function (t) {
   const [name, s0, s1] = shotAt(t), u = t - s0, D = s1 - s0, k = u / D;
   // ---- estado por defecto ----
-  C.root.visible = true; C.root.position.copy(CHEF_A); C.root.rotation.set(0, 0, 0); C.head.rotation.set(0, 0, 0); pov(false);
+  waiter.visible = false; C.root.visible = true; C.root.position.copy(CHEF_A); C.root.rotation.set(0, 0, 0); C.head.rotation.set(0, 0, 0); pov(false);
   tPrint.visible = false; ticket.visible = false; kn.visible = false;
   raw.forEach(m => m.visible = false); crowd.forEach(m => m.visible = false); good.forEach(m => m.visible = false); pines.forEach(p => p.visible = false);
   chopped.visible = panBits.visible = false; pl.visible = false; brd.visible = true; chiles.visible = torts.visible = bw.g.visible = false;
@@ -217,7 +221,7 @@ window.render = function (t) {
     tops.forEach((tp, i) => { fall(tp.meat, .8 + i * .3); fall(tp.pine, 1.9 + i * .15); fall(tp.onion, 2.5 + i * .15); fall(tp.cil, 3.0 + i * .15); });
     limes.forEach((l, i) => { const q = easeBack(prog(u, 3.5 + i * .12, 3.8 + i * .12)); l.visible = q > 0; l.scale.setScalar(Math.max(.001, q * .7)); l.position.set(i ? .11 : -.02, .02, i ? -.06 : -.12); });
   }
-  if (name === 'servicio' || name === 'fin') {
+  if (name === 'servicio' || name === 'mesero' || name === 'fin') {
     pl.visible = true; brd.visible = false; ticket.visible = true;
     pTorts.forEach(tt => tt.visible = true); tops.forEach(tp => Object.values(tp).forEach(g => { g.visible = true; g.children.forEach(b => b.position.y = 0); }));
     limes.forEach((l, i) => { l.visible = true; l.scale.setScalar(.7); });
@@ -240,8 +244,23 @@ window.render = function (t) {
       setCam(V(lerp(.84, .78, k), lerp(1.62, 1.64, k), lerp(1.9, 1.7, ease(k))), V(K.pass.x - .02, 1.56, -.3), 34);
       // lámparas de calor
       K.heat.intensity = 4 + prog(u, 0, .8) * 4;
+    } else if (name === 'mesero') {
+      C.root.position.set(.7, 0, -.68); K.heat.intensity = 8;
+      ticket.position.copy(K.spike).add(V(0, 0, .095)); ticket.rotation.set(-Math.PI / 2, 0, .3);
+      // el mesero entra por la derecha, toma el plato y se lo lleva a la mesa
+      const rimP = onPass.clone().add(V(.15, .03, .06)), away = V(1.45, 1.6, .3);
+      const reachQ = ease(prog(u, .1, .7)), carry = ease(prog(u, .9, 2.2));
+      const startH = V(1.5, 1.55, .6);
+      const hand = carry > 0 ? vl(rimP, away, carry).add(V(0, Math.sin(carry * Math.PI) * .06, 0)) : vl(startH, rimP, reachQ);
+      waiter.visible = true; waiter.solve(V(1.3, 1.66, .35), hand, V(.3, -1, .6), V(-1, -.35, -.3), u > .7 ? .55 : .2, 0);
+      pl.position.copy(carry > 0 ? hand.clone().sub(V(.15, .03, .06)) : onPass);
+      // RedKid se despide del plato: pulgar arriba
+      tgR = vl(V(.45, 1.15, -.4), V(.5, 1.62, -.4), ease(prog(u, .5, .9))); aimR = V(0, 1, .4); gR = .9;
+      tgL = V(.98, 1.18, -.42); C.head.rotation.set(0, lerp(.1, .35, ease(prog(u, .9, 1.6))), 0); look = [u > 1 ? 1 : 0, 0];
+      setCam(V(lerp(.78, .86, k), 1.64, lerp(1.7, 1.62, k)), V(lerp(K.pass.x - .02, K.pass.x + .1, ease(k)), 1.56, -.3), 34);
     } else {
-      C.root.position.copy(CHEF_A); pl.position.copy(onPass);
+      pl.visible = false; tops.forEach(tp => Object.values(tp).forEach(g => g.visible = false)); pTorts.forEach(tt => tt.visible = false);
+      C.root.position.copy(CHEF_A);
       ticket.position.copy(K.spike).add(V(0, 0, .095)); ticket.rotation.set(-Math.PI / 2, 0, .3);
       const w = Math.sin(u * 10) * .12;
       tgR = V(-.42, 1.82 + w * .2, -.5); aimR = V(-.2 + w, 1, .2); gR = .05; look = [0, 0];
@@ -263,7 +282,9 @@ window.render = function (t) {
 };
 
 // ---------- capa 2D: letras y gráficos propios ----------
-const RED = '#e0312b', INK = '#141414', PAPER = '#fbfaf5', YEL = '#ffd23f';
+const RED = P.c, INK = '#141414', PAPER = '#fbfaf5', YEL = P.a, ERR = '#d7261e';
+// franjas de la bandera (vertical u horizontal)
+function flag(x, y, w, h, vertical = false) { const n = P.bandera.length; P.bandera.forEach((c, i) => { o2.fillStyle = c; vertical ? o2.fillRect(x, y + i * h / n, w, h / n + .5) : o2.fillRect(x + i * w / n, y, w / n + .5, h); }); }
 function paper(x, y, w, h, zig = true) {
   o2.save(); o2.shadowColor = 'rgba(0,0,0,.35)'; o2.shadowBlur = 24; o2.shadowOffsetY = 8; o2.fillStyle = PAPER; o2.beginPath(); o2.moveTo(x, y); o2.lineTo(x + w, y); o2.lineTo(x + w, y + h);
   if (zig) for (let i = 0, n = Math.round(w / 22); i <= n; i++) o2.lineTo(x + w - i * w / n, y + h + (i % 2 ? 10 : 0)); else o2.lineTo(x, y + h);
@@ -279,7 +300,7 @@ function overlay(t, name, u, D) {
   // chip de la orden + cronómetro de la orden (siempre arriba, como en el pase)
   if (t > 3.9 && !fin) {
     const a = ease(prog(t, 3.9, 4.3)); o2.save(); o2.globalAlpha = a; o2.translate(0, (1 - a) * -40);
-    paper(60, 210, 330, 92); o2.fillStyle = RED; o2.fillRect(60, 210, 10, 92);
+    paper(60, 210, 330, 92); flag(60, 210, 12, 92, true);
     txt(`ORDEN #${ORDEN.orden.num}`, 92, 250, '600 30px "IBM Plex Mono"', INK); txt(`MESA ${ORDEN.orden.mesa} · 3x PASTOR`, 92, 286, '600 22px "IBM Plex Mono"', '#555');
     const secs = Math.floor((t - 3.9) * 18); const mm = String(Math.floor(secs / 60)).padStart(2, '0'), ss = String(secs % 60).padStart(2, '0');
     o2.fillStyle = 'rgba(15,15,18,.78)'; o2.beginPath(); o2.roundRect(W - 300, 214, 240, 84, 42); o2.fill();
@@ -294,10 +315,10 @@ function overlay(t, name, u, D) {
   }
   if (name === 'take' && u > 1.7) {
     const a = easeBack(prog(u, 1.7, 2.1)); o2.save(); o2.translate(W / 2, 1120); o2.scale(a, a);
-    txt('¡OÍDO!', 0, 0, '800 150px Unbounded', '#fff', 'center', 16); o2.restore();
+    txt('¡OÍDO!', 0, 0, '800 150px Unbounded', '#fff', 'center', 16); flag(-260, 28, 520, 14); o2.restore();
     const b = ease(prog(u, 2.2, 2.6)); o2.save(); o2.globalAlpha = b; o2.translate(0, (1 - b) * 30);
-    txt('3x', W / 2 - 370, 1260, '800 74px Unbounded', RED, 'left', 10); txt(ORDEN.titulo.split(' ').slice(0, 1).join(' '), W / 2 - 230, 1260, '800 74px Unbounded', '#fff', 'left', 10);
-    txt(ORDEN.titulo.split(' ').slice(1).join(' '), W / 2, 1350, '800 74px Unbounded', '#fff', 'center', 10); o2.restore();
+    txt('3x', W / 2 - 370, 1260, '800 74px Unbounded', P.c, 'left', 10); txt(ORDEN.titulo.split(' ').slice(0, 1).join(' '), W / 2 - 230, 1260, '800 74px Unbounded', P.a, 'left', 10);
+    txt(ORDEN.titulo.split(' ').slice(1).join(' '), W / 2, 1350, '800 74px Unbounded', P.b, 'center', 10); flag(W / 2 - 200, 1380, 400, 12); o2.restore();
   }
   // etiquetas de ingredientes (proyectadas desde 3D)
   if (name === 'mise') {
@@ -305,7 +326,7 @@ function overlay(t, name, u, D) {
     L.forEach(([a, p, es, en], i) => { const q = easeBack(prog(u, a, a + .35)); if (q <= 0) return; const s = p.clone().project(camera); const x = (s.x + 1) / 2 * W, y = (1 - s.y) / 2 * H;
       const lx = clamp(x + (i % 2 ? -40 : 40), 200, W - 200), ly = y - 150 - (i % 2) * 40;
       o2.strokeStyle = '#fff'; o2.lineWidth = 4; o2.beginPath(); o2.moveTo(x, y); o2.lineTo(lx, ly + 40); o2.stroke(); o2.fillStyle = '#fff'; o2.beginPath(); o2.arc(x, y, 9, 0, 7); o2.fill();
-      o2.save(); o2.translate(lx, ly); o2.scale(q, q); o2.rotate((i % 2 ? 1 : -1) * .03); const w = Math.max(es.length * 27, en.length * 15) + 50; paper(-w / 2, -50, w, 96, false); o2.fillStyle = RED; o2.fillRect(-w / 2, -50, w, 8);
+      o2.save(); o2.translate(lx, ly); o2.scale(q, q); o2.rotate((i % 2 ? 1 : -1) * .03); const w = Math.max(es.length * 27, en.length * 15) + 50; paper(-w / 2, -50, w, 96, false); flag(-w / 2, -50, w, 9);
       txt(es, 0, -2, '40px "Archivo Black"', INK, 'center'); txt(en, 0, 32, '600 24px "IBM Plex Mono"', '#666', 'center'); o2.restore(); });
   }
   // paso actual
@@ -313,14 +334,14 @@ function overlay(t, name, u, D) {
     const first = SH.find(s => stepOf[s[0]] && stepOf[s[0]][0] === st[0]); const a = ease(prog(t, first[1], first[1] + .35));
     o2.save(); o2.globalAlpha = a; o2.translate((1 - a) * -60, 0);
     o2.fillStyle = 'rgba(15,15,18,.82)'; o2.beginPath(); o2.roundRect(60, 340, 140, 140, 22); o2.fill();
-    txt('PASO', 130, 384, '600 24px "IBM Plex Mono"', '#bbb', 'center'); txt(st[0], 130, 452, '800 60px Unbounded', '#fff', 'center');
+    txt('PASO', 130, 384, '600 24px "IBM Plex Mono"', '#bbb', 'center'); txt(st[0], 130, 452, '800 60px Unbounded', '#fff', 'center'); flag(60, 470, 140, 10);
     txt(st[1], 224, 412, '800 50px Unbounded', '#fff', 'left', 10); txt(st[2], 226, 458, '600 28px "IBM Plex Mono"', YEL, 'left', 6); o2.restore();
   }
   if (name === 'adobo' && u > 3.0) { const q = easeBack(prog(u, 3.0, 3.35)); o2.save(); o2.translate(W - 250, 760); o2.scale(q, q); o2.rotate(.06);
     paper(-170, -70, 340, 140, false); txt('NEVERA', 0, -10, '40px "Archivo Black"', INK, 'center'); txt('2 h · fridge', 0, 40, '600 30px "IBM Plex Mono"', RED, 'center'); o2.restore(); }
   if (name === 'error') {
     const a = easeBack(prog(u, .3, .65)); o2.save(); o2.translate(W / 2, 760); o2.scale(a, a); o2.rotate(-.04);
-    o2.fillStyle = RED; o2.beginPath(); o2.roundRect(-400, -120, 800, 250, 26); o2.fill();
+    o2.fillStyle = ERR; o2.beginPath(); o2.roundRect(-400, -120, 800, 250, 26); o2.fill();
     txt('✕ ERROR DE NOVATO', 0, -40, '800 50px Unbounded', '#fff', 'center'); txt('Sartén llena = carne gris', 0, 30, '44px "Archivo Black"', '#fff', 'center');
     txt('crowded pan = gray meat', 0, 88, '600 30px "IBM Plex Mono"', '#ffd9d6', 'center'); o2.restore();
   }
@@ -332,17 +353,31 @@ function overlay(t, name, u, D) {
       txt('SECRETO DE TAQUERÍA', 0, -42, '800 44px Unbounded', RED, 'center'); txt('DOBLE DORADO', 0, 36, '72px "Archivo Black"', RED, 'center'); txt('chop it & sear it again', 0, 88, '600 28px "IBM Plex Mono"', RED, 'center'); o2.restore(); } }
   if (name === 'servicio' && u > 1.2) {
     const a = easeBack(prog(u, 1.2, 1.55)); o2.save(); o2.translate(W / 2, 1300); o2.scale(a, a); o2.rotate(-.05 + Math.sin(u * 30) * .01 * (1 - prog(u, 1.2, 1.8)));
-    txt('¡SERVICIO!', 0, 0, '800 128px Unbounded', '#fff', 'center', 18); o2.restore();
-    const b = ease(prog(u, 1.6, 2)); txt('ORDER UP', W / 2, 1380, '600 40px "IBM Plex Mono"', `rgba(255,210,63,${b})`, 'center', 6);
+    txt('¡SERVICIO!', 0, 0, '800 128px Unbounded', P.a, 'center', 18); flag(-300, 30, 600, 14); o2.restore();
+    const b = ease(prog(u, 1.6, 2)); o2.save(); o2.globalAlpha = b; txt('ORDER UP', W / 2, 1400, '600 40px "IBM Plex Mono"', '#fff', 'center', 6); o2.restore();
   }
+  if (name === 'mesero' && u > .9) { const q = easeBack(prog(u, .9, 1.25)); o2.save(); o2.translate(W - 230, 900); o2.scale(q, q); o2.rotate(.05);
+    paper(-170, -60, 340, 120, false); flag(-170, -60, 340, 9); txt(`→ MESA ${ORDEN.orden.mesa}`, 0, 0, '44px "Archivo Black"', INK, 'center'); txt('to the table', 0, 38, '600 24px "IBM Plex Mono"', '#666', 'center'); o2.restore(); }
   if (fin) {
-    const a = ease(prog(u, .2, .7)); o2.save(); o2.globalAlpha = a; o2.fillStyle = 'rgba(10,10,12,.55)'; o2.fillRect(0, 0, W, H); o2.restore();
-    const q = easeBack(prog(u, .3, .75)); o2.save(); o2.translate(W / 2, 400); o2.scale(q, q);
-    txt('Red', -8, 0, '800 160px Unbounded', '#fff', 'right'); txt('Kid', -8, 0, '800 160px Unbounded', RED, 'left'); o2.restore();
-    const b = ease(prog(u, .9, 1.3)); o2.save(); o2.globalAlpha = b;
-    txt('LA COCINA ABRE CADA SEMANA', W / 2, 480, '600 32px "IBM Plex Mono"', '#fff', 'center');
-    o2.fillStyle = RED; o2.beginPath(); o2.roundRect(W / 2 - 280, 1380, 560, 110, 55); o2.fill(); txt('SÍGUEME · FOLLOW', W / 2, 1453, '800 40px Unbounded', '#fff', 'center');
-    paper(W / 2 - 230, 1540, 460, 90); txt('PRÓXIMA ORDEN #08 → ?', W / 2, 1597, '600 30px "IBM Plex Mono"', INK, 'center'); o2.restore();
+    const a = ease(prog(u, 0, .5)); o2.save(); o2.globalAlpha = a; o2.fillStyle = 'rgba(10,10,12,.6)'; o2.fillRect(0, 0, W, H); o2.restore();
+    const q = easeBack(prog(u, .1, .5)); o2.save(); o2.translate(W / 2, 330); o2.scale(q, q);
+    txt('Red', -8, 0, '800 130px Unbounded', '#fff', 'right'); txt('Kid', -8, 0, '800 130px Unbounded', P.c, 'left'); flag(-250, 30, 500, 10); o2.restore();
+    // pregunta grande con los colores del país
+    const b = easeBack(prog(u, .5, .9)); o2.save(); o2.translate(W / 2, 560); o2.scale(b, b);
+    txt('¿QUÉ ORDEN', 0, 0, '800 84px Unbounded', P.a, 'center', 12); txt('COCINO AHORA?', 0, 100, '800 84px Unbounded', P.b, 'center', 12); o2.restore();
+    // burbuja de comentario con "escribiendo..."
+    const c = easeBack(prog(u, 1.0, 1.4)); o2.save(); o2.translate(W / 2, 1300); o2.scale(c, c);
+    o2.shadowColor = 'rgba(0,0,0,.4)'; o2.shadowBlur = 30; o2.fillStyle = '#fff'; o2.beginPath(); o2.roundRect(-400, -90, 800, 180, 50); o2.fill();
+    o2.beginPath(); o2.moveTo(-260, 80); o2.lineTo(-300, 150); o2.lineTo(-200, 85); o2.fill(); o2.shadowBlur = 0;
+    o2.fillStyle = P.c; o2.beginPath(); o2.arc(-310, 0, 50, 0, 7); o2.fill(); txt('RK', -310, 16, '800 38px Unbounded', '#fff', 'center');
+    txt('Comenta la receta', 50, -16, '50px "Archivo Black"', INK, 'center'); txt('que quieres ver', 50, 44, '50px "Archivo Black"', INK, 'center');
+    o2.restore();
+    for (let i = 0; i < 3; i++) { const on = Math.floor(u * 4) % 3 === i; o2.fillStyle = on ? P.c : '#bbb'; o2.beginPath(); o2.arc(W / 2 - 40 + i * 40, 1440 + (on ? -6 : 0), 12, 0, 7); o2.fill(); }
+    const d = ease(prog(u, 1.6, 2.0)); o2.save(); o2.globalAlpha = d;
+    txt('COMMENT THE RECIPE YOU WANT', W / 2, 1515, '600 30px "IBM Plex Mono"', '#fff', 'center', 5);
+    const pulse = 1 + Math.sin(u * 7) * .03; o2.translate(W / 2, 1600); o2.scale(pulse, pulse);
+    o2.fillStyle = P.c; o2.beginPath(); o2.roundRect(-290, -50, 580, 100, 50); o2.fill(); txt('SÍGUEME · FOLLOW', 0, 15, '800 40px Unbounded', '#fff', 'center'); o2.restore();
+    const e = ease(prog(u, 2.2, 2.6)); o2.save(); o2.globalAlpha = e; paper(W / 2 - 230, 1690, 460, 80); txt('PRÓXIMA ORDEN #08 → ?', W / 2, 1742, '600 30px "IBM Plex Mono"', INK, 'center'); o2.restore();
   }
   // subtítulos palabra a palabra
   if (!fin) for (const [i, l] of ORDEN.voz.entries()) {
