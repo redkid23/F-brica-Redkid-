@@ -87,7 +87,7 @@ export function buildKitchen(scene) {
   const passX = .85, passZ = -.28, passY = 1.42;
   K.pass = { x: passX, y: passY, z: passZ };
   add(new THREE.BoxGeometry(1.4, .03, .34), M.steel, passX, passY, passZ, scene);
-  for (const dx of [-.66, .66]) add(new THREE.BoxGeometry(.03, passY - COUNTER_Y, .03), M.steel, passX + dx, (passY + COUNTER_Y) / 2, passZ - .14, scene);
+  for (const dx of [-.6, .6]) add(new THREE.CylinderGeometry(.006, .006, 1.6, 8), M.steel, passX + dx, passY + .8, passZ, scene, false);   // colgado del techo
   for (const dx of [-.4, 0, .4]) { add(new RoundedBoxGeometry(.3, .07, .14, 2, .02), M.steelDark, passX + dx, passY + .5, passZ, scene); add(new THREE.BoxGeometry(.26, .01, .1), M.lampGlow, passX + dx, passY + .462, passZ, scene, false);
     add(new THREE.CylinderGeometry(.004, .004, .45, 6), M.black, passX + dx, passY + .76, passZ, scene, false); }
   K.heat = new THREE.SpotLight('#ff9a4a', 4, 1.4, .9, .6); K.heat.position.set(passX, passY + .45, passZ); K.heat.target.position.set(passX, COUNTER_Y, passZ + .1); scene.add(K.heat, K.heat.target);

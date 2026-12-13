@@ -62,3 +62,8 @@ Producción: `python3 tools/voz3d.py engine3d/ordenes/X.json out/voz.wav out/tie
 - **10 % acento**: rojo para errores/peligro, dorado para secretos y momentos clave (¡Oído!, ¡Servicio!, sígueme).
 - La palabra que se está diciendo salta con un recuadro de color; las palabras clave se definen en `palabras` del JSON de la orden.
 - Cortes con barrido de la bandera, barra de progreso con la bandera arriba y la imagen un poco más saturada para que la comida "salte".
+
+### RedKid es un chef SIN CARA (decisión del creador, dic-2026)
+- Estilo canal profesional: el cuadro corta en el cuello (función `camTB` en orden.html). Nunca se ve la cabeza.
+- Uniforme detallado: filipina con tela de sarga, bordado "RedKid · CHEF", botones discretos, trapo al hombro, mandil de lona oscura con franja del país y tirantes de cuero, guantes negros.
+- Las reacciones se hacen con el cuerpo: manos arriba (incredulidad), dedo que dice "no", hombros caídos, pulgar arriba, golpe en la mesa al decir "¡Oído!".
