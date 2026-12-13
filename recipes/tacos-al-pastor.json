@@ -8,15 +8,51 @@
   "en": "Homemade al pastor tacos, no spit",
   "hero": "tacos_plate",
   "ingredients": [
-    ["Cerdo (espaldilla)", "Pork shoulder", "pork"],
-    ["Chiles y achiote", "Chiles & achiote", "chiles"],
-    ["Ajo y especias", "Garlic & spices", "garlic"],
-    ["Vinagre", "Vinegar", "water"],
-    ["Piña", "Pineapple", "pineapple"],
-    ["Tortillas de maíz", "Corn tortillas", "tortillas"],
-    ["Cebolla", "Onion", "onion"],
-    ["Cilantro", "Cilantro", "cilantro"],
-    ["Limón", "Lime", "lime"]
+    [
+      "Cerdo (espaldilla)",
+      "Pork shoulder",
+      "pork"
+    ],
+    [
+      "Chiles y achiote",
+      "Chiles & achiote",
+      "chiles"
+    ],
+    [
+      "Ajo y especias",
+      "Garlic & spices",
+      "garlic"
+    ],
+    [
+      "Vinagre",
+      "Vinegar",
+      "water"
+    ],
+    [
+      "Piña",
+      "Pineapple",
+      "pineapple"
+    ],
+    [
+      "Tortillas de maíz",
+      "Corn tortillas",
+      "tortillas"
+    ],
+    [
+      "Cebolla",
+      "Onion",
+      "onion"
+    ],
+    [
+      "Cilantro",
+      "Cilantro",
+      "cilantro"
+    ],
+    [
+      "Limón",
+      "Lime",
+      "lime"
+    ]
   ],
   "steps": [
     {
@@ -28,9 +64,21 @@
       "action": "make_adobo",
       "sfx": "sizzle",
       "check": [
-        ["Tuesta 30 s, sin quemar", "Toast 30 s, don't burn", 0.9],
-        ["+ achiote, vinagre, piña", "+ achiote, vinegar, pineapple", 2.5],
-        ["Licúa y cuela", "Blend & strain", 4.0]
+        [
+          "Tuesta 30 s, sin quemar",
+          "Toast 30 s, don't burn",
+          0.9
+        ],
+        [
+          "+ achiote, vinagre, piña",
+          "+ achiote, vinegar, pineapple",
+          2.5
+        ],
+        [
+          "Licúa y cuela",
+          "Blend & strain",
+          4.0
+        ]
       ]
     },
     {
@@ -44,9 +92,21 @@
         "hours": 2
       },
       "check": [
-        ["Filetes de 0,5 cm", "0.5 cm slices", 0.8],
-        ["Bien cubiertos", "Fully coated", 2.0],
-        ["2 h en nevera (o noche)", "2 h in the fridge (or overnight)", 3.4]
+        [
+          "Filetes de 0,5 cm",
+          "0.5 cm slices",
+          0.8
+        ],
+        [
+          "Bien cubiertos",
+          "Fully coated",
+          2.0
+        ],
+        [
+          "2 h en nevera (o noche)",
+          "2 h in the fridge (or overnight)",
+          3.4
+        ]
       ]
     },
     {
@@ -58,9 +118,21 @@
       "action": "sear_pastor",
       "sfx": "sizzle",
       "check": [
-        ["Sartén muy caliente", "Smoking hot pan", 0.6],
-        ["Pocas, sin amontonar", "Don't crowd the pan", 1.8],
-        ["2–3 min/lado + piña", "2–3 min per side + pineapple", 3.6]
+        [
+          "Sartén muy caliente",
+          "Smoking hot pan",
+          0.6
+        ],
+        [
+          "Pocas, sin amontonar",
+          "Don't crowd the pan",
+          1.8
+        ],
+        [
+          "2–3 min/lado + piña",
+          "2–3 min per side + pineapple",
+          3.6
+        ]
       ],
       "error": {
         "es": "Sartén llena = carne gris",
@@ -81,9 +153,21 @@
       "action": "chop_resear",
       "sfx": "sizzle",
       "check": [
-        ["Pica fino", "Chop finely", 0.8],
-        ["De vuelta a la sartén", "Back in the pan", 2.4],
-        ["1 min: puntas crujientes", "1 min: crispy edges", 3.8]
+        [
+          "Pica fino",
+          "Chop finely",
+          0.8
+        ],
+        [
+          "De vuelta a la sartén",
+          "Back in the pan",
+          2.4
+        ],
+        [
+          "1 min: puntas crujientes",
+          "1 min: crispy edges",
+          3.8
+        ]
       ],
       "secreto": {
         "es": "Doble dorado: pica y redora",
@@ -99,9 +183,21 @@
       "en": "Build the tacos",
       "action": "build_tacos",
       "check": [
-        ["Tortilla bien caliente", "Warm tortilla", 1.0],
-        ["Carne + piña", "Pork + pineapple", 2.4],
-        ["Cebolla, cilantro, salsa", "Onion, cilantro, salsa", 3.8]
+        [
+          "Tortilla bien caliente",
+          "Warm tortilla",
+          1.0
+        ],
+        [
+          "Carne + piña",
+          "Pork + pineapple",
+          2.4
+        ],
+        [
+          "Cebolla, cilantro, salsa",
+          "Onion, cilantro, salsa",
+          3.8
+        ]
       ],
       "bubble": {
         "es": "…¡Va bene!",
@@ -113,5 +209,18 @@
     "say": "¡QUÉ CHIDO!",
     "sub": "¡Riquísimo! · So good!",
     "hold": "taco"
+  },
+  "voz": {
+    "hook": "¡Tacos al pastor, sin trompo!",
+    "ingr": "Cerdo, chiles, achiote, piña y tortillas.",
+    "steps": [
+      "Tuesta los chiles y licúalos con achiote, vinagre y piña.",
+      "Filetes finos de cerdo, bien bañados. Dos horas en la nevera.",
+      "Sartén muy caliente, y pocas a la vez. ¿Piña? ¡Mamma mia!",
+      "Secreto de cocina: pica la carne y redórala un minuto.",
+      "Tortilla caliente, carne, piña, cebolla y cilantro. ¡Va bene!"
+    ],
+    "taste": "Mmm... ¡Qué chido!",
+    "outro": "¡Sígueme para más recetas!"
   }
 }
