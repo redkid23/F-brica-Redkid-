@@ -21,6 +21,10 @@ const ICON = {
   mayo: (x, y) => mayoJar(x, y + 5, .62),
   onion: (x, y) => onion(x, y + 10, .7),
   lime: (x, y) => lime(x, y, .8),
+  pork: (x, y) => porkSlice(x, y + 5, 165, 105, 0, 0, -.12, 4),
+  chiles: (x, y) => { chile(x - 20, y - 22, .75, -.2); chile(x - 30, y + 14, .75, .15); achiote(x + 55, y + 30, .62, 0); },
+  pineapple: (x, y) => pineappleWhole(x, y + 8, .66),
+  tortillas: (x, y) => tortillaStack(x, y - 6, .9),
 };
 
 const SCN = {};
@@ -55,8 +59,37 @@ SCN.step = (lt, t, R, S, n) => {
   header(lt, { tag: `// paso ${n} · ${S.tag}`, a: S.a, b: S.b, en: S.en, step: String(n), total });
   ACT[S.action](lt, t, S.params || {});
   checklist(lt, `PASO ${n} · STEP ${n}`, S.check);
+  if (S.error) errorMark(lt, S.error);
   if (S.secreto) secretStamp(lt, S.secreto);
+  if (S.bubble) chefBubble(lt, S.bubble);
 };
+// "ERROR DE NOVATO": X roja + texto ES grande / EN pequeño. Sale en `at` y se va ~1,2 s después.
+function errorMark(lt, e) {
+  const at = e.at || 0, a = Math.min(prog(lt, at, at + .15), 1 - prog(lt, at + .9, at + 1.25)); if (a <= 0) return;
+  const p = pop(lt, at, .35);
+  withAlpha(a, () => {
+    scaledAt(540, 900, p, () => { ctx.lineCap = 'round';
+      for (const [x1, y1, x2, y2] of [[400, 790, 680, 1010], [680, 790, 400, 1010]]) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.strokeStyle = C.ink; ctx.lineWidth = 58; ctx.stroke(); ctx.strokeStyle = C.red; ctx.lineWidth = 40; ctx.stroke(); } });
+    scaledAt(540, 600, p, () => {
+      let fz = 66; ctx.font = `${fz}px Anton`; let mw = ctx.measureText(e.es).width; if (mw > 820) { fz *= 820 / mw; ctx.font = `${fz}px Anton`; mw = 820; }
+      ctx.save(); ctx.translate(540, 600); ctx.rotate(-.03);
+      rr(-mw / 2 - 40, -78, mw + 80, 150, 26); fs('#fff', C.red, 8);
+      ctx.textAlign = 'center'; ctx.fillStyle = C.red; ctx.fillText(e.es, 0, 4);
+      ctx.font = '600 32px Inter'; ctx.fillStyle = C.gray; ctx.fillText(e.en || '', 0, 50); ctx.restore();
+    });
+  });
+}
+// Bocadillo del chef (arriba a la derecha del chef, ancho según el texto)
+function chefBubble(lt, b) {
+  const p = pop(lt, b.at || 0, .4); if (p <= 0) return;
+  ctx.font = '46px "Lilita One"'; const tw = ctx.measureText(b.es).width, w = tw + 64, h = 84;
+  const cx = clamp(860, 560 + w / 2, 1040 - w / 2), cy = 1150;
+  scaledAt(cx, cy + h / 2, p, () => { ctx.save(); ctx.translate(cx, cy); ctx.rotate(-.04);
+    ctx.beginPath(); ctx.moveTo(-10, h / 2 - 4); ctx.lineTo(-38, h / 2 + 46); ctx.lineTo(34, h / 2 - 4); ctx.closePath(); fs('#fff', C.ink, 6);
+    rr(-w / 2, -h / 2, w, h, 42); fs('#fff', C.ink, 6);
+    ctx.beginPath(); ctx.moveTo(-6, h / 2 - 3); ctx.lineTo(30, h / 2 - 3); ctx.strokeStyle = '#fff'; ctx.lineWidth = 8; ctx.stroke();
+    ctx.textAlign = 'center'; ctx.fillStyle = C.red; ctx.fillText(b.es, 0, 16); ctx.restore(); });
+}
 // Sello "SECRETO DE COCINA": un truco real de restaurante por video (ver ADN.md)
 function secretStamp(lt, sc) {
   const p = pop(lt, sc.at || 1, .45); if (p <= 0) return;

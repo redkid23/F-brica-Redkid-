@@ -91,6 +91,9 @@ function chef(x, y, s, st) {
     if (st.hold === 'arepa') {
       ctx.save(); ctx.translate(fx - 10, fy - 30); ctx.rotate(-0.35); arepaStuffed(0, 0, 0.42, true); ctx.restore();
       arm(200, -150, 260, -40, fx + 60, fy + 40); hand(fx + 60, fy + 40);
+    } else if (st.hold === 'taco') {
+      ctx.save(); ctx.translate(fx + 5, fy - 15); ctx.rotate(-0.3); tacoSide(0, 0, 0.85, 0, 31); ctx.restore();
+      arm(200, -150, 260, -40, fx + 60, fy + 40); hand(fx + 60, fy + 40);
     } else {
     // fork
     ctx.save(); ctx.translate(fx, fy); ctx.rotate(-0.55);

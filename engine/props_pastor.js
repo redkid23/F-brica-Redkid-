@@ -14,15 +14,15 @@ function porkSlice(x, y, w, h, adobo = 0, sear = 0, rot = 0, seed = 1) {
     for (let i = 0; i <= N; i++) { const a = i / N * Math.PI * 2, k = 1 + (rnd(i % N + seed) - .5) * .16;
       const px = Math.cos(a) * w / 2 * k, py = Math.sin(a) * h / 2 * k + Math.sin(a * 3 + seed) * h * .04;
       i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.closePath(); };
-  let col = mix(PASTOR.raw, PASTOR.adobo, adobo); if (sear > 0) col = mix(mix(PASTOR.raw, PASTOR.adobo, adobo), PASTOR.sear, sear * .55);
+  let col = mix(PASTOR.raw, PASTOR.adobo, adobo); if (sear > 0) col = mix(PASTOR.adobo, '#C9491F', sear);
   path(); fs(col);
   ctx.save(); path(); ctx.clip();
   // veta de grasa
   ctx.beginPath(); ctx.moveTo(-w * .42, -h * .05); ctx.bezierCurveTo(-w * .15, -h * .35, w * .1, h * .25, w * .42, -h * .1);
-  ctx.strokeStyle = mix(PASTOR.fat, '#E8806A', adobo * .8); ctx.lineCap = 'round'; ctx.lineWidth = h * .13; ctx.stroke();
+  ctx.strokeStyle = sear > 0 ? mix('#E8806A', '#F08A3C', sear) : mix(PASTOR.fat, '#E8806A', adobo * .8); ctx.lineCap = 'round'; ctx.lineWidth = h * .13; ctx.stroke();
   if (sear > 0) {
     // bordes oscuros caramelizados
-    path(); ctx.strokeStyle = `rgba(74,22,10,${.85 * sear})`; ctx.lineWidth = h * .32; ctx.stroke();
+    path(); ctx.strokeStyle = `rgba(74,22,10,${.85 * sear})`; ctx.lineWidth = h * .2; ctx.stroke();
     for (let i = 0; i < 7; i++) { ell((rnd(i + seed + 30) - .5) * w * .7, (rnd(i + seed + 40) - .5) * h * .6, w * .06 + 6, h * .05 + 3, rnd(i) * 3); fs(`rgba(74,22,10,${.6 * sear})`); }
   }
   ctx.restore();
@@ -33,7 +33,7 @@ function porkSlice(x, y, w, h, adobo = 0, sear = 0, rot = 0, seed = 1) {
 function chile(x, y, s = 1, rot = 0, toast = 0) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(rot); ctx.scale(s, s);
   ctx.beginPath(); ctx.moveTo(-70, -6); ctx.bezierCurveTo(-60, -30, 20, -30, 70, -4); ctx.bezierCurveTo(40, 6, 0, 26, -60, 22); ctx.bezierCurveTo(-78, 16, -78, 4, -70, -6); ctx.closePath();
-  fs(mix(PASTOR.chile, '#3A0C0A', toast), C.ink, 6);
+  fs(mix('#A32A1C', '#6A1A12', toast), C.ink, 6);
   ctx.strokeStyle = 'rgba(0,0,0,0.3)'; ctx.lineWidth = 4;
   for (const k of [-30, 0, 30]) { ctx.beginPath(); ctx.moveTo(k - 8, -14); ctx.quadraticCurveTo(k + 4, 0, k - 4, 14); ctx.stroke(); }
   ell(-30, -12, 20, 5, -.1); fs('rgba(255,255,255,0.25)');
@@ -60,7 +60,7 @@ function pineappleSlice(x, y, r, gold = 0, squash = .5) {
 }
 function pineappleWhole(x, y, s = 1) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-  for (const [a, l] of [[-.6, 60], [-.25, 78], [0, 88], [.25, 78], [.6, 60]]) {
+  for (const [a, l] of [[-.6, 46], [-.25, 56], [0, 62], [.25, 56], [.6, 46]]) {
     ctx.save(); ctx.translate(0, -40); ctx.rotate(a);
     ctx.beginPath(); ctx.moveTo(-12, 0); ctx.quadraticCurveTo(-6, -l * .6, 0, -l); ctx.quadraticCurveTo(6, -l * .6, 12, 0); ctx.closePath(); fs('#4FA34A', C.ink, 5); ctx.restore();
   }
