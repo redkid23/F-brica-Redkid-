@@ -37,8 +37,13 @@ def synth_azure(text, rate):
                  'Ocp-Apim-Subscription-Key': AZ_KEY or 'clave-inyectada-por-el-proxy', 'User-Agent': 'fabrica-redkid'})
     with tempfile.TemporaryDirectory() as d:
         raw = os.path.join(d, 'a.wav'); fx = os.path.join(d, 'fx.wav')
-        open(raw, 'wb').write(urllib.request.urlopen(req, timeout=60).read())
-        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', raw, '-af', 'highpass=f=70,acompressor=threshold=-20dB:ratio=2.5,silenceremove=start_periods=1:start_threshold=-50dB',
+        import time, urllib.error
+        for intento in range(6):   # el plan gratis (F0) limita peticiones por minuto: espera y reintenta
+            try: open(raw, 'wb').write(urllib.request.urlopen(req, timeout=60).read()); break
+            except urllib.error.HTTPError as e:
+                if e.code != 429 or intento == 5: raise
+                time.sleep(10 * (intento + 1))
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', raw, '-af', 'highpass=f=70,acompressor=threshold=-20dB:ratio=2.5,silenceremove=start_periods=1:start_threshold=-50dB,areverse,silenceremove=start_periods=1:start_threshold=-50dB,areverse',
                         '-ar', str(SR), '-ac', '1', fx], check=True)
         with wave.open(fx) as w: return np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).astype(np.float64) / 32768
 
