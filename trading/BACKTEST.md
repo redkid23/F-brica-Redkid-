@@ -1,0 +1,46 @@
+# Backtest: Estrategia del oro, ruptura del rango 9:30 de Nueva York
+
+**Resultado: con las reglas del video la estrategia NO es rentable.** Perdió dinero 12 de 13 años.
+
+## Cómo se probó
+- Datos: XAUUSD en 1 minuto de HistData, de enero de 2014 a noviembre de 2026 (4,5 millones de velas), pasados a hora de Nueva York (comprobado: hay picos de volatilidad a las 8:30, 9:30 y 10:00).
+- Reglas: rango de la vela 9:30–9:35; entrada en la apertura de la vela siguiente a un cierre de 1 minuto fuera del rango; SL al otro lado del rango; TP 2R; solo se entra hasta las 12:00; cierre forzado a las 15:55; 1 operación al día; riesgo del 1 % con interés compuesto.
+- Costo: $0,35 por onza ida y vuelta (spread más comisión, típico del oro). Si en una misma vela se tocan el SL y el TP, se cuenta como pérdida (criterio conservador).
+- Se probaron 640 variantes (objetivo de 1 a 3R o sin objetivo, stop, confirmación en 1 o 5 minutos, horario, tamaño mínimo del rango, filtros de tendencia y entrada en retesteo), separando 2014–2021 (optimización) de 2022–2026 (validación).
+
+## Variantes principales
+| cfg                                                |    n |   win |   avgR |   PF |   totR |   cagr_eq |   maxDD |   OOS22_26 |
+|:---------------------------------------------------|-----:|------:|-------:|-----:|-------:|----------:|--------:|-----------:|
+| Video (1 min, SL lado opuesto, TP 2R, hasta 12:00) | 3253 |  36.3 | -0.132 | 0.82 | -428.2 |      0.01 |   -99.1 |     -0.093 |
+| Igual pero TP 1R                                   | 3253 |  49.6 | -0.159 | 0.72 | -516.6 |      0    |   -99.6 |     -0.104 |
+| Igual pero TP 3R                                   | 3253 |  31.3 | -0.105 | 0.86 | -341.7 |      0.02 |   -98.7 |     -0.074 |
+| Confirmando con vela de 5 min                      | 3242 |  37.8 | -0.091 | 0.86 | -294.5 |      0.04 |   -97.4 |     -0.036 |
+| Stop en mitad del rango                            | 3253 |  33.4 | -0.298 | 0.65 | -969.2 |      0    |  -100   |     -0.195 |
+| Solo rangos >= $4                                  |  879 |  37   | -0.073 | 0.88 |  -64.4 |      0.49 |   -59.5 |     -0.085 |
+| Al revés (vender la ruptura falsa)                 | 3253 |  36.1 | -0.169 | 0.78 | -548.7 |      0    |   -99.7 |     -0.03  |
+| Video SIN costos (irreal)                          | 3253 |  36.7 |  0.03  | 1.05 |   97.3 |      1.97 |   -48.5 |     -0.006 |
+
+*avgR = ganancia media por operación medida en riesgos (R). PF = factor de beneficio. cagr_eq = capital final por cada $1 al arriesgar el 1 %.*
+
+## Año por año (reglas del video)
+|    y |   ops |   acierto |   R_total |
+|-----:|------:|----------:|----------:|
+| 2014 |   254 |      39.4 |     -16   |
+| 2015 |   256 |      43   |      11.2 |
+| 2016 |   257 |      38.5 |     -26.6 |
+| 2017 |   256 |      32.4 |     -94.7 |
+| 2018 |   256 |      35.5 |     -71   |
+| 2019 |   258 |      37.2 |     -51.2 |
+| 2020 |   257 |      35   |     -24.3 |
+| 2021 |   257 |      34.2 |     -43.5 |
+| 2022 |   255 |      32.9 |     -39.8 |
+| 2023 |   206 |      40.8 |      -1.3 |
+| 2024 |   259 |      34.4 |     -42.1 |
+| 2025 |   258 |      34.5 |     -23.4 |
+| 2026 |   224 |      34.8 |      -5.5 |
+
+## Conclusiones
+1. Sin costos queda casi en cero (+0,03 R por operación). El spread y la comisión se comen ese poco, porque el stop suele ser pequeño ($2,8 de mediana).
+2. El "gana 7 de cada 10" no se cumple: el acierto real es de 36 % con TP 2R y de 50 % con TP 1R. En ningún caso es rentable.
+3. Solo 5 de las 640 variantes ganaron tanto en 2014–2021 como en 2022–2026, y lo hicieron con unos +0,01 R por operación. Eso es ruido estadístico, no una ventaja real. Las variantes que mejor salían en el pasado (por ejemplo, filtrar a favor del día anterior y sin TP fijo) perdieron en 2022–2026.
+4. Limitaciones: los datos son solo de precio bid y de un único proveedor. Un bróker con spread menor de $0,20 mejora un poco el resultado, pero tampoco lo vuelve rentable de forma clara.

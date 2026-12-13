@@ -11,6 +11,10 @@
 //  1 operación al día, 1 % de riesgo por operación, solo en el oro (XAUUSD).
 //
 //  Uso: gráfico de XAUUSD en 1 minuto (también funciona en 5 minutos).
+//
+//  AVISO: en un backtest de 12 años (2014–2026, datos de 1 minuto, costo de
+//  $0,35/oz) estas reglas PERDIERON dinero: 36 % de acierto, -0,13 R por
+//  operación. Ver trading/BACKTEST.md. Úsala solo en demo / para estudiar.
 // =====================================================================
 strategy("Oro NY – Rango 9:30 (1 trade/día)",
      overlay              = true,
@@ -18,9 +22,9 @@ strategy("Oro NY – Rango 9:30 (1 trade/día)",
      currency             = currency.USD,
      default_qty_type     = strategy.fixed,
      default_qty_value    = 1,
-     commission_type      = strategy.commission_cash_per_order,
-     commission_value     = 0,
-     slippage             = 2,
+     commission_type      = strategy.commission_cash_per_contract,
+     commission_value     = 0.175,   // ≈ $0,35 por onza ida y vuelta (spread + comisión real del oro)
+     slippage             = 0,
      margin_long          = 1,
      margin_short         = 1,
      calc_on_every_tick   = false)
@@ -45,7 +49,9 @@ fixedQty    = input.float(1.0, "Tamaño fijo (si no usas % de riesgo)", minval =
 grpF = "Filtros"
 allowLong   = input.bool(true, "Permitir compras", group = grpF)
 allowShort  = input.bool(true, "Permitir ventas", group = grpF)
+minRangePts = input.float(0.0, "Rango mínimo en $ (0 = sin límite)", minval = 0, group = grpF)
 maxRangePts = input.float(0.0, "Rango máximo en $ (0 = sin límite)", minval = 0, group = grpF)
+confirm5m   = input.bool(false, "Confirmar con cierre de vela de 5 min (en vez de 1 min)", group = grpF)
 startDate   = input.time(timestamp("2014-01-01T00:00:00"), "Probar desde", group = grpF)
 endDate     = input.time(timestamp("2030-12-31T00:00:00"), "Probar hasta", group = grpF)
 
@@ -80,10 +86,11 @@ if inRange
     rLo := na(rLo) ? low  : math.min(rLo, low)
 
 if not inRange and inRange[1] and not na(rHi)
-    rangeOk := maxRangePts == 0 or (rHi - rLo) <= maxRangePts
+    rangeOk := (maxRangePts == 0 or (rHi - rLo) <= maxRangePts) and (minRangePts == 0 or (rHi - rLo) >= minRangePts)
 
 // ─────────────── Reglas 2 y 3: cierre fuera del rango ───────────────
-canTrade = rangeOk and inTrade and not tradedDay and strategy.position_size == 0 and inDates
+bool closes5 = timeframe.in_seconds() >= 300 or (minute(time_close, tz) % 5 == 0)
+canTrade = rangeOk and inTrade and (not confirm5m or closes5) and not tradedDay and strategy.position_size == 0 and inDates
 
 f_qty(dist) =>
     float q = useRisk ? (strategy.equity * riskPct / 100.0) / (dist * syminfo.pointvalue) : fixedQty
