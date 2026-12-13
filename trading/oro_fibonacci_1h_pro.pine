@@ -15,6 +15,11 @@
 //    2014–2021: +0,11 R   2022–2026: +0,21 R   | 8 de 13 años positivos
 //    Riesgo 1 %: capital x4,5, caída máx. -27 %, peor racha 17 pérdidas seguidas.
 //    Las compras aportan casi todo (+0,26 R); las ventas apenas empatan (+0,05 R).
+//
+//  ALERTA (1 sola vez): ⏰ Alerta → Condición: "Oro – Fibonacci PRO 1h" →
+//  "Solo llenado de órdenes" (Order fills only) → Mensaje: {{strategy.order.alert_message}}
+//  → (opcional) Webhook URL de tu ejecutor. Elige el formato en ⚙️ "Alertas".
+//  La alerta salta cuando el precio llega al 0,618 y trae entrada, SL y TP.
 //  Pruébala primero en DEMO. Resultados pasados no garantizan los futuros.
 // =====================================================================
 strategy("Oro – Fibonacci PRO 1h",
@@ -44,6 +49,21 @@ grpR = "Riesgo"
 riskPct   = input.float(1.0, "Riesgo por operación (%)", minval = 0.1, step = 0.1, group = grpR)
 allowLong = input.bool(true, "Permitir compras", group = grpR)
 allowShrt = input.bool(true, "Permitir ventas (en el backtest apenas empatan)", group = grpR)
+
+grpA = "Alertas (ejecución automática)"
+alertFmt  = input.string("Texto", "Formato del mensaje", options = ["Texto", "PineConnector", "JSON webhook"], group = grpA)
+licId     = input.string("TU_LICENCIA", "ID de licencia PineConnector", group = grpA)
+brokerSym = input.string("XAUUSD", "Símbolo en tu bróker", group = grpA)
+pcRisk    = input.float(1.0, "Riesgo / lotes para PineConnector (según tu EA)", step = 0.01, group = grpA)
+
+f_msg(int d, float e, float sl, float tp, float q) =>
+    string side = d == 1 ? "buy" : "sell"
+    string pe = str.tostring(e,  format.mintick)
+    string ps = str.tostring(sl, format.mintick)
+    string pt = str.tostring(tp, format.mintick)
+    alertFmt == "PineConnector" ? licId + "," + side + "," + brokerSym + ",risk=" + str.tostring(pcRisk) + ",slprice=" + ps + ",tpprice=" + pt :
+     alertFmt == "JSON webhook" ? '{"action":"' + side + '","symbol":"' + brokerSym + '","price":' + pe + ',"sl":' + ps + ',"tp":' + pt + ',"qty":' + str.tostring(q) + '}' :
+     "ORO FIB PRO: " + (d == 1 ? "COMPRA" : "VENTA") + " " + brokerSym + " | Entrada " + pe + " | SL " + ps + " | TP " + pt
 
 if timeframe.in_seconds() != 3600
     runtime.error("Esta estrategia se probó en gráfico de 1 HORA. Cambia la temporalidad a 1h.")
@@ -105,15 +125,13 @@ if dir != 0 and strategy.position_size == 0
     float risk = math.abs(slLvl - entryLvl)
     float qty  = math.max(math.round((strategy.equity * riskPct / 100) / (risk * syminfo.pointvalue), 2), 0.01)
     if dir == -1
-        strategy.entry("Venta", strategy.short, qty = qty, limit = entryLvl)
+        strategy.entry("Venta", strategy.short, qty = qty, limit = entryLvl, alert_message = f_msg(-1, entryLvl, slLvl, tpLvl, qty))
         strategy.exit("SL/TP Venta", "Venta", stop = slLvl, limit = tpLvl)
     else
-        strategy.entry("Compra", strategy.long, qty = qty, limit = entryLvl)
+        strategy.entry("Compra", strategy.long, qty = qty, limit = entryLvl, alert_message = f_msg(1, entryLvl, slLvl, tpLvl, qty))
         strategy.exit("SL/TP Compra", "Compra", stop = slLvl, limit = tpLvl)
 
 if strategy.position_size != 0 and dir != 0
-    alert("ORO FIB PRO: " + (dir == 1 ? "COMPRA" : "VENTA") + " en 0,618 = " + str.tostring(entryLvl, format.mintick) +
-         " | SL " + str.tostring(slLvl, format.mintick) + " | TP " + str.tostring(tpLvl, format.mintick), alert.freq_once_per_bar)
     dir := 0
 
 show = dir != 0
