@@ -20,7 +20,7 @@ for l in orden['voz']:
     while len(sig) / SR > room and ls > 0.72:
         ls = max(0.72, ls * room / (len(sig) / SR) * 0.98); sig = g['synth'](l['texto'], ls)
     if len(sig) / SR > room: sig = sig[:int(room * SR)]; sig[-2000:] *= np.linspace(1, 0, 2000)
-    i = int(l['t'] * SR); track[i:i + len(sig)] += sig; tiempos.append(round(len(sig) / SR, 3))
+    i = int((l['t'] + orden.get('intro', 0)) * SR); track[i:i + len(sig)] += sig; tiempos.append(round(len(sig) / SR, 3))
     print(f"{l['t']:5.1f}s  {len(sig)/SR:4.1f}/{room:.1f}s  x{1/ls:.2f}  {l['texto']}")
 track = track[:int(total * SR)]; track = track / max(1e-9, np.abs(track).max()) * 0.95
 with wave.open(out_wav, 'wb') as w:

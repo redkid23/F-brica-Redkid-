@@ -16,6 +16,12 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { buildKitchen, ticketTexture, makeTicket, organicSlab, meatMat, meatMatReal, chunks, cilantro, limeWedge, tortillaReal, trashBin, pan, board, knife, bowl, plate, tortilla, pineSlice, chile, bits, softTex, add, rnd, COUNTER_Y, M, canvasTex } from './kitchen.js';
 import { buildChef, Arm, face, reach, setGrip, skin } from './character.js';
 import { pais } from './paises.js';
+import { drawLogo } from './brand.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const ORDEN = await (await fetch('ordenes/' + (new URLSearchParams(location.search).get('o') || 'tacos-al-pastor') + '.json')).json();
 await Promise.all(['800 40px Unbounded', '600 40px "IBM Plex Mono"', '40px "Archivo Black"'].map(f => document.fonts.load(f)));
@@ -36,6 +42,11 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color('#0f1013');
 const pmrem = new THREE.PMREMGenerator(renderer);
 scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
 const camera = new THREE.PerspectiveCamera(35, W / H, 0.02, 50); scene.add(camera);
+const composer = new EffectComposer(renderer); composer.setPixelRatio(1); composer.setSize(W, H);
+composer.addPass(new RenderPass(scene, camera));
+const bokeh = new BokehPass(scene, camera, { focus: 1, aperture: .0015, maxblur: .0045 }); composer.addPass(bokeh);
+composer.addPass(new OutputPass());
+let focusDist = 1;
 
 // luces: luz fría de cocina moderna + acentos cálidos
 scene.add(new THREE.HemisphereLight('#dfe8ff', '#3a3430', .55));
@@ -54,12 +65,15 @@ const C = buildChef(scene, P.ropa);
 // el mesero que se lleva el plato (solo se ve su brazo: camisa blanca, chaleco negro)
 const waiter = new Arm(scene, -1, new THREE.MeshStandardMaterial({ color: '#f5f5f2', roughness: .7 }), .36, .36, skin); waiter.visible = false;
 const CHEF_A = V(0, 0, -.66);
-{ const neon = canvasTex(1024, 384, g => { g.textAlign = 'center';
-    const glow = (txt, y, font, col) => { g.font = font; g.shadowColor = col; for (const b of [40, 20, 8]) { g.shadowBlur = b; g.fillStyle = col; g.fillText(txt, 512, y); } g.shadowBlur = 0; g.fillStyle = '#fff8f0'; g.fillText(txt, 512, y); };
-    glow('RedKid', 200, '800 170px Unbounded', P.c); glow(P.letrero || 'COCINA', 320, '800 80px Unbounded', P.bandera[0] === '#ffffff' ? P.a : (P.a)); });
-  const sign = add(new THREE.PlaneGeometry(.9, .34), new THREE.MeshBasicMaterial({ map: neon, transparent: true, toneMapped: false }), -.42, 2.0, -1.68, scene, false);
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: P.c, transparent: true, opacity: .35, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.set(-.42, 2.0, -1.66); halo.scale.set(1.5, .7, 1); scene.add(halo);
-  const nl = new THREE.PointLight(P.c, .6, 1.6); nl.position.set(-.42, 2.0, -1.4); scene.add(nl);
+// letrero de neón "El Chef RedKid" (la R hecha de utensilios) sobre una placa negra en el azulejo
+const NEON_POS = V(-.6, 1.2, -1.675);
+const neonMat = new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, map: canvasTex(1024, 512, g => {
+    drawLogo(g, 512, 330, 190, { red: P.c, accent: P.a, neon: true });
+    g.textAlign = 'center'; g.font = '800 46px Unbounded'; g.shadowColor = P.a; for (const b of [24, 10]) { g.shadowBlur = b; g.fillStyle = P.a; g.fillText(P.letrero || 'COCINA', 512, 440); } g.shadowBlur = 0; g.fillStyle = '#f4fff6'; g.fillText(P.letrero || 'COCINA', 512, 440); }) });
+{ add(new RoundedBoxGeometry(1.24, .64, .02, 2, .01), new THREE.MeshStandardMaterial({ color: '#0e0f11', roughness: .35, metalness: .3 }), NEON_POS.x, NEON_POS.y, NEON_POS.z - .005, scene, false);
+  add(new THREE.PlaneGeometry(1.2, .6), neonMat, NEON_POS.x, NEON_POS.y, NEON_POS.z + .008, scene, false);
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: P.c, transparent: true, opacity: .3, depthWrite: false, blending: THREE.AdditiveBlending })); halo.position.copy(NEON_POS).add(V(0, 0, .03)); halo.scale.set(1.9, .9, 1); scene.add(halo); window.__halo = halo;
+  const nl = new THREE.PointLight(P.c, .8, 1.8); nl.position.copy(NEON_POS).add(V(0, 0, .35)); scene.add(nl);
   add(new THREE.BoxGeometry(4.2, .012, .012), new THREE.MeshBasicMaterial({ color: P.a, toneMapped: false }), 0, .872, .497, scene, false); }
 
 // ---------- ticket ----------
@@ -116,32 +130,39 @@ const mkSprite = (c, o) => { const s = new THREE.Sprite(new THREE.SpriteMaterial
 const steam = Array.from({ length: 14 }, () => mkSprite('#ffffff', .2));
 const sparks = Array.from({ length: 24 }, () => mkSprite('#ffb347', 1));
 // brazos POV (las manos del espectador)
-const povL = new Arm(scene, 1), povR = new Arm(scene, -1);
+const povL = new Arm(scene, 1), povR = new Arm(scene, -1); povL.hand.scale.setScalar(1.3); povR.hand.scale.setScalar(1.3);
 
 // ---------- planos (timeline) ----------
 const SH = ORDEN.planos;
 const shotAt = t => SH.find(s => t < s[2]) || SH[SH.length - 1];
 const TIEMPOS = window.TIEMPOS || null;   // duraciones reales de la voz (las inyecta el render)
 
-function setCam(p, l, fov = 35, up = V(0, 1, 0)) { camera.position.copy(p); camera.up.copy(up); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(l); camera.updateMatrixWorld(); }
+function setCam(p, l, fov = 35, up = V(0, 1, 0)) { focusDist = p.distanceTo(l); camera.position.copy(p); camera.up.copy(up); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(l); camera.updateMatrixWorld(); }
 const camPt = (x, y, z) => camera.localToWorld(V(x, y, z));
 // cámara de chef sin cara: el borde superior del cuadro corta a la altura del cuello (top), como en los canales de cocina profesionales
 // P = cámara, T = punto que toca el borde superior (cuello del chef), B = punto que toca el borde inferior (mesa)
 function camTB(P, T, B) { const dT = T.clone().sub(P).normalize(), dB = B.clone().sub(P).normalize();
-  const fov = dT.angleTo(dB) * 180 / Math.PI; setCam(P, P.clone().add(dT.clone().add(dB).normalize()), fov); }
+  const fov = dT.angleTo(dB) * 180 / Math.PI; setCam(P, P.clone().add(dT.clone().add(dB).normalize()), fov); focusDist = P.distanceTo(T) * .97; }
 function chefCam(cx, cz, dist, { xo = 0, top = 1.53, h = 1.3, rise = .12 } = {}) {
   const cy = top - h / 2, fov = 2 * Math.atan(h / 2 / dist) * 180 / Math.PI;
   const pos = V(cx + xo, cy + rise, cz + dist), look = V(cx, cy, cz);
   const dir = look.clone().sub(pos).normalize(), pitch = Math.asin(-dir.y) * 180 / Math.PI;   // compensa la inclinación para que el corte siga en el cuello
   setCam(pos, look.clone().add(V(0, -Math.tan(pitch * Math.PI / 180) * 0 , 0)), fov); }
 function pov(on) { povL.visible = povR.visible = on; }
-function povArms(tl, tr, gl = .25, gr = .25, aimL = V(0, -.7, 1), aimR = V(0, -.7, 1), rollL = 0, rollR = 0) {
-  povL.solve(camPt(-.24, -.5, .02), tl, V(1, -1, .2), aimL, gl, rollL); povR.solve(camPt(.24, -.5, .02), tr, V(-1, -1, .2), aimR, gr, rollR);
+function povArms(tl, tr, gl = .25, gr = .25, aimL = V(0, -.3, 1), aimR = V(0, -.3, 1), rollL = 0, rollR = 0) {
+  tl = tl.clone(); tr = tr.clone(); if (tl.y < BOARD.y + .07) tl.y = BOARD.y + .07; if (tr.y < BOARD.y + .055) tr.y = BOARD.y + .055;
+  const sh = (x, tg) => { const s = camPt(x * .85, -.62, .05), d = tg.clone().sub(s), L = d.length(); if (L > .6) s.add(d.multiplyScalar((L - .6) / L)); return s; };
+  povL.solve(sh(-.24, tl), tl, V(1, -1, .2), aimL, gl, rollL); povR.solve(sh(.24, tr), tr, V(-1, -1, .2), aimR, gr, rollR);
 }
 const MEAT_RAW = new THREE.Color('#ffffff'), MEAT_ADOBO = new THREE.Color('#d8361e'), MEAT_SEAR = new THREE.Color('#7a2a10'), MEAT_GRAY = new THREE.Color('#b9aca5');
 
-window.render = function (t) {
+const INTRO = ORDEN.intro || 0; let APERTURE = .0015;
+window.render = function (tt) {
+  if (tt < INTRO) return renderIntro(tt);
+  renderer.toneMappingExposure = 1; neonMat.opacity = 1; APERTURE = .0015; brd.visible = true;
+  const t = tt - INTRO;
   const [name, s0, s1] = shotAt(t), u = t - s0, D = s1 - s0, k = u / D;
+  K.trompo.rotation.y = t * .6; K.trompoGlow.material.color.setRGB(1, .38 + Math.sin(t * 9) * .04, .1);
   // ---- estado por defecto ----
   waiter.visible = false; camera.rotation.z = 0; C.shoulderL.set(.22, 1.4, 0); C.shoulderR.set(-.22, 1.4, 0); C.root.visible = true; C.root.position.copy(CHEF_A); C.root.rotation.set(0, 0, 0); C.head.rotation.set(0, 0, 0); pov(false);
   tPrint.visible = false; ticket.visible = false; kn.visible = false;
@@ -187,7 +208,7 @@ window.render = function (t) {
   const showMise = (tt) => { brd.visible = true; chiles.visible = torts.visible = bw.g.visible = true; }
   if (name === 'mise') {
     C.root.visible = false; pov(true); showMise();
-    setCam(V(-.38, lerp(1.66, 1.62, k), lerp(-.36, -.32, k)), V(-.38, .92, .2), 62);
+    setCam(V(-.38, lerp(1.7, 1.64, k), lerp(-.5, -.44, k)), V(-.38, .92, .18), 58);
     const pop = (a) => easeBack(prog(u, a, a + .35)), drop = a => (1 - easeOut(prog(u, a, a + .35))) * .12;
     raw.forEach((m, i) => { m.visible = u > .3; m.material.color.copy(MEAT_RAW); m.position.set(BOARD.x - .12 + i * .12, BOARD.y + .038 + drop(.3 + i * .08), BOARD.z + .02); m.rotation.set(0, .2 - i * .15, 0); });
     chiles.scale.setScalar(Math.max(.001, pop(1.1))); bw.g.scale.setScalar(Math.max(.001, pop(1.7)));
@@ -195,7 +216,7 @@ window.render = function (t) {
     torts.scale.setScalar(Math.max(.001, pop(2.9)));
     const stops = [[.3, V(-.4, 1.0, .13)], [1.1, V(-.62, .98, .32)], [1.7, V(-.46, 1.04, .38)], [2.3, V(-.28, .99, .33)], [2.9, V(-.15, .99, .4)], [3.6, V(-.5, 1.05, -.05)]];
     let p = stops[0][1]; for (let i = 0; i < stops.length - 1; i++) if (u > stops[i][0]) p = vl(stops[i][1], stops[i + 1][1], ease(prog(u, stops[i][0] + .25, stops[i + 1][0])));
-    povArms(V(-.16, .97, .0), p, .3, .35);
+    povArms(V(-.22, .97, .12), p, .3, .35);
   }
   if (name === 'adobo') {
     C.root.visible = false; pov(true); brd.visible = true; bw.g.visible = true;
@@ -235,7 +256,7 @@ window.render = function (t) {
   }
   if (name === 'pica') {
     C.root.visible = false; pov(true);
-    setCam(V(-.37, 1.45, -.27), V(-.37, .93, .12), lerp(55, 50, k));
+    setCam(V(-.33, lerp(1.62, 1.58, k), -.5), V(-.36, .93, .1), lerp(54, 50, k));
     const cut = prog(u, .2, 2.2);
     good.forEach((m, i) => { m.visible = cut < .5 + i * .5; m.material.color.copy(MEAT_SEAR); m.position.set(BOARD.x - .03 + i * .1, BOARD.y + .038, BOARD.z + .03); m.rotation.set(0, Math.PI / 2 + .2, 0); m.scale.set(1, 1, 1 - cut * .8); });
     chopped.visible = true; chopped.position.set(BOARD.x - .08, BOARD.y + .036, BOARD.z + .03);
@@ -348,10 +369,26 @@ window.render = function (t) {
   face(C, { talk, smile: 1, blink: Math.max(blink, blinkX), look, brows: talk > .4 ? .6 : 0, shock, sweat });
   C.root.position.y += Math.sin(t * 2.4) * .004;
 
-  renderer.render(scene, camera);
-  overlay(t, name, u, D);
+  bokeh.uniforms.focus.value = focusDist; bokeh.uniforms.aperture.value = APERTURE;
+  composer.render();
+  overlay(t, name, u, D, tt);
 };
 
+// ---------- intro: cocina a oscuras, el neón parpadea y se enciende, luego se encienden las luces ----------
+function renderIntro(t) {
+  const on = [[.18, .26], [.34, .38], [.5, 9]].some(([a, b]) => t >= a && t < b);
+  neonMat.opacity = on ? 1 : .08; window.__halo.material.opacity = on ? .3 : 0;
+  renderer.toneMappingExposure = lerp(.12, 1, ease(prog(t, .85, 1.35)));
+  C.root.visible = false; pov(false); waiter.visible = false; tPrint.visible = ticket.visible = false; pl.visible = false;
+  [raw, crowd, good, pines].forEach(a => a.forEach(m => m.visible = false)); chopped.visible = panBits.visible = false; flyPine.visible = false;
+  K.trompo.rotation.y = t * .6;
+  const k = ease(prog(t, 0, INTRO));
+  brd.visible = chiles.visible = torts.visible = bw.g.visible = false;
+  setCam(V(lerp(-.4, -.55, k), lerp(1.45, 1.36, k), lerp(1.7, .95, k)), V(NEON_POS.x, NEON_POS.y, NEON_POS.z), 46); APERTURE = .001;
+  bokeh.uniforms.focus.value = focusDist; bokeh.uniforms.aperture.value = APERTURE; composer.render();
+  o2.filter = 'saturate(1.22) contrast(1.07)'; o2.drawImage(glc, 0, 0); o2.filter = 'none';
+  const vg = o2.createRadialGradient(W / 2, H * .48, H * .28, W / 2, H * .5, H * .78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.5)'); o2.fillStyle = vg; o2.fillRect(0, 0, W, H);
+}
 // ---------- capa 2D: letras y gráficos propios ----------
 const RED = P.c, INK = '#141414', PAPER = '#fbfaf5', YEL = P.a, ERR = '#d7261e';
 // franjas de la bandera (vertical u horizontal)
@@ -363,7 +400,7 @@ function paper(x, y, w, h, zig = true) {
 }
 function txt(s, x, y, font, color, align = 'left', stroke = 0) { o2.font = font; o2.textAlign = align; o2.textBaseline = 'alphabetic'; if (stroke) { o2.lineJoin = 'round'; o2.lineWidth = stroke; o2.strokeStyle = 'rgba(0,0,0,.85)'; o2.strokeText(s, x, y); } o2.fillStyle = color; o2.fillText(s, x, y); }
 const stepOf = { adobo: ['01', 'ADOBO', 'MARINATE'], error: ['02', 'A LA PLANCHA', 'SEAR'], plancha: ['02', 'A LA PLANCHA', 'SEAR'], pica: ['03', 'PICA Y REDORA', 'CHOP & SEAR'], redora: ['03', 'PICA Y REDORA', 'CHOP & SEAR'], plato: ['04', 'EMPLATA', 'PLATE IT'] };
-function overlay(t, name, u, D) {
+function overlay(t, name, u, D, tt = t) {
   o2.filter = 'saturate(1.22) contrast(1.07)'; o2.drawImage(glc, 0, 0); o2.filter = 'none';
   // viñeta y grano suaves
   const vg = o2.createRadialGradient(W / 2, H * .48, H * .28, W / 2, H * .5, H * .78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); o2.fillStyle = vg; o2.fillRect(0, 0, W, H);
@@ -427,6 +464,12 @@ function overlay(t, name, u, D) {
     txt('PASO', 130, 384, '600 24px "IBM Plex Mono"', '#bbb', 'center'); txt(st[0], 130, 452, '800 60px Unbounded', '#fff', 'center'); flag(60, 470, 140, 10);
     txt(st[1], 224, 412, '800 50px Unbounded', '#fff', 'left', 10); txt(st[2], 226, 458, '600 28px "IBM Plex Mono"', YEL, 'left', 6); o2.restore();
   }
+  if (name === 'adobo' && u > .5 && u < 2.9) { const q = easeBack(prog(u, .5, .85)) * (1 - ease(prog(u, 2.6, 2.9)));
+    o2.save(); o2.translate(W / 2, 700); o2.scale(q, q); o2.rotate(-.025); paper(-420, -120, 840, 250, false); flag(-420, -120, 840, 10);
+    o2.fillStyle = INK; o2.beginPath(); o2.roundRect(-395, -92, 150, 50, 25); o2.fill(); txt('DATO', -320, -56, '800 30px Unbounded', YEL, 'center');
+    txt('El pastor viene del shawarma', -230, -54, '38px "Archivo Black"', INK, 'left');
+    txt('que trajeron inmigrantes', -395, 4, '38px "Archivo Black"', INK, 'left'); txt('libaneses a México', -395, 56, '38px "Archivo Black"', P.a, 'left');
+    txt('fun fact: al pastor comes from Lebanese shawarma', 0, 104, '600 22px "IBM Plex Mono"', '#666', 'center'); o2.restore(); }
   if (name === 'adobo' && u > 3.0) { const q = easeBack(prog(u, 3.0, 3.35)); o2.save(); o2.translate(W - 250, 760); o2.scale(q, q); o2.rotate(.06);
     paper(-170, -70, 340, 140, false); txt('NEVERA', 0, -10, '40px "Archivo Black"', INK, 'center'); txt('2 h · fridge', 0, 40, '600 30px "IBM Plex Mono"', RED, 'center'); o2.restore(); }
   if (name === 'error') {
@@ -451,7 +494,7 @@ function overlay(t, name, u, D) {
   if (fin) {
     const a = ease(prog(u, 0, .5)); o2.save(); o2.globalAlpha = a; o2.fillStyle = 'rgba(10,10,12,.6)'; o2.fillRect(0, 0, W, H); o2.restore();
     const q = easeBack(prog(u, .1, .5)); o2.save(); o2.translate(W / 2, 330); o2.scale(q, q);
-    txt('Red', -8, 0, '800 130px Unbounded', '#fff', 'right'); txt('Kid', -8, 0, '800 130px Unbounded', P.c, 'left'); flag(-250, 30, 500, 10); o2.restore();
+    o2.shadowColor = 'rgba(0,0,0,.6)'; o2.shadowBlur = 20; drawLogo(o2, 0, 20, 150, { red: P.c, accent: P.a }); o2.shadowBlur = 0; flag(-300, 50, 600, 10); o2.restore();
     // pregunta grande con los colores del país
     const b = easeBack(prog(u, .5, .9)); o2.save(); o2.translate(W / 2, 560); o2.scale(b, b);
     txt('¿QUÉ ORDEN', 0, 0, '800 84px Unbounded', P.a, 'center', 12); txt('COCINO AHORA?', 0, 100, '800 84px Unbounded', P.b, 'center', 12); o2.restore();

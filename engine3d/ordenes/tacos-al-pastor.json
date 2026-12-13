@@ -14,7 +14,7 @@
     ]
   },
   "acento": "es-MX",
-  "total": 55,
+  "total": 57.0,
   "voz": [
     {
       "t": 0.3,
@@ -206,5 +206,6 @@
       "sígueme",
       "caliente"
     ]
-  }
+  },
+  "intro": 1.6
 }

@@ -7,7 +7,7 @@ export const skin = new THREE.MeshPhysicalMaterial({ color: '#d99a74', roughness
 const twill = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#808080'; g.fillRect(0, 0, w, h); for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const v = 110 + ((x + y) % 8 < 4 ? 40 : 0) + rnd(x * 7 + y) * 30; g.fillStyle = `rgb(${v},${v},${v})`; g.fillRect(x, y, 2, 2); } }, [8, 8], false);
 const jacket = new THREE.MeshStandardMaterial({ color: '#16171a', roughness: .85, bumpMap: twill, bumpScale: .6 });
 const red = new THREE.MeshStandardMaterial({ color: '#e0312b', roughness: .55 });
-const gloveM = new THREE.MeshPhysicalMaterial({ color: '#141416', roughness: .3, clearcoat: .6, clearcoatRoughness: .3 });
+const gloveM = new THREE.MeshPhysicalMaterial({ color: '#17181b', roughness: .32, clearcoat: .8, clearcoatRoughness: .22, sheen: .3, sheenColor: new THREE.Color('#444a55') });
 const hairM = new THREE.MeshStandardMaterial({ color: '#2a1a12', roughness: .7 });
 const white = new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .1, clearcoat: 1 });
 const iris = new THREE.MeshPhysicalMaterial({ color: '#4a2a14', roughness: .1, clearcoat: 1 });
@@ -18,7 +18,11 @@ const _v = new THREE.Vector3(), _u = new THREE.Vector3(), Y = new THREE.Vector3(
 // ---- mano con dedos (guante) ----
 function makeHand(side, glove = gloveM) {
   const h = new THREE.Group();                      // +Z = hacia donde apuntan los dedos, palma hacia -Y
-  const palm = add(new RoundedBoxGeometry(.082, .03, .086, 4, .013), glove, 0, 0, .02, h); palm.scale.set(1, 1, 1);
+  // palma orgánica (esfera aplanada) + nudillos + puño del guante sobre la muñeca
+  add(new THREE.SphereGeometry(.046, 32, 20), glove, 0, 0, .024, h).scale.set(.95, .36, 1.05);
+  add(new THREE.CapsuleGeometry(.011, .058, 4, 12).rotateZ(Math.PI / 2), glove, 0, .004, .058, h);
+  const cuffG = add(new THREE.CylinderGeometry(.036, .04, .055, 24, 1, true).rotateX(Math.PI / 2), glove, 0, 0, -.03, h); cuffG.scale.set(1, .72, 1);
+  add(new THREE.TorusGeometry(.039, .0025, 6, 24), glove, 0, 0, -.057, h).scale.set(1, .72, 1);
   add(new THREE.SphereGeometry(.03, 20, 14), glove, side * .018, -.006, -.005, h).scale.set(1.1, .55, 1);   // base del pulgar
   h.userData.fingers = [];
   for (let i = 0; i < 4; i++) { const f = new THREE.Group(); f.position.set((i - 1.5) * .02 * -side, 0, .062); h.add(f);

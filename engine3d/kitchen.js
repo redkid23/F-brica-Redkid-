@@ -21,11 +21,14 @@ const quartz = canvasTex(1024, 1024, (g, w, h) => {
   g.filter = 'none';
 }, [2, 1]);
 const brushed = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#9aa0a8'; g.fillRect(0, 0, w, h);
-  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${rnd(i) > .5 ? 255 : 40},${rnd(i) > .5 ? 255 : 40},${rnd(i) > .5 ? 255 : 45},${0.04 + rnd(i + 1) * .06})`; g.fillRect(0, rnd(i + 2) * h, w, 1 + rnd(i + 5) * 2); } }, [2, 2]);
+  for (let i = 0; i < 1400; i++) { g.fillStyle = `rgba(${rnd(i) > .5 ? 255 : 40},${rnd(i) > .5 ? 255 : 40},${rnd(i) > .5 ? 255 : 45},${0.015 + rnd(i + 1) * .03})`; g.fillRect(0, rnd(i + 2) * h, w, 1); } }, [3, 6]);
 const slats = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#23262b'; g.fillRect(0, 0, w, h);
   for (let x = 0; x < w; x += 64) { const gr = g.createLinearGradient(x, 0, x + 64, 0); gr.addColorStop(0, '#2c3036'); gr.addColorStop(.5, '#272a30'); gr.addColorStop(1, '#1b1d21'); g.fillStyle = gr; g.fillRect(x + 4, 0, 56, h); } }, [4, 2]);
 const tileWhite = canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#2a2a2a'; g.fillRect(0, 0, w, h);
   for (let r = 0; r < 8; r++) for (let x = (r % 2) * -64; x < w; x += 128) { const v = (rnd(r * 11 + x) - .5) * 8; g.fillStyle = `rgb(${236 + v},${236 + v},${232 + v})`; g.fillRect(x + 3, r * 64 + 3, 122, 58); } }, [6, 1.5]);
+const quarry = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#3a2a24'; g.fillRect(0, 0, w, h);
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) { const v = (rnd(r * 9 + c) - .5) * 22; g.fillStyle = `rgb(${128 + v},${58 + v * .6},${44 + v * .5})`; g.fillRect(c * 128 + 4, r * 128 + 4, 120, 120);
+    for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(0,0,0,${rnd(r + c + i) * .06})`; g.fillRect(c * 128 + 4 + rnd(i + r) * 116, r * 128 + 4 + rnd(i + c) * 116, 3, 3); } } }, [6, 6]);
 const concrete = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#34373b'; g.fillRect(0, 0, w, h);
   for (let i = 0; i < 4000; i++) { g.fillStyle = `rgba(${rnd(i) > .5 ? 255 : 0},${rnd(i) > .5 ? 255 : 0},${rnd(i) > .5 ? 255 : 0},0.035)`; g.beginPath(); g.arc(rnd(i + 1) * w, rnd(i + 2) * h, 2 + rnd(i + 3) * 18, 0, 7); g.fill(); } }, [3, 3]);
 
@@ -36,7 +39,8 @@ export const M = {
   cabinet: new THREE.MeshStandardMaterial({ color: '#1d2024', roughness: .6 }),
   wall: new THREE.MeshStandardMaterial({ map: slats, roughness: .8 }),
   tile: new THREE.MeshStandardMaterial({ map: tileWhite, roughness: .25 }),
-  floor: new THREE.MeshStandardMaterial({ map: concrete, roughness: .55 }),
+  floor: new THREE.MeshStandardMaterial({ map: quarry, roughness: .45 }),
+  steelTop: new THREE.MeshStandardMaterial({ map: brushed, color: '#d6dade', roughness: .38, metalness: .85 }),
   iron: new THREE.MeshStandardMaterial({ color: '#202124', roughness: .42, metalness: .7 }),
   wood: new THREE.MeshStandardMaterial({ color: '#b98a5a', roughness: .62 }),
   black: new THREE.MeshStandardMaterial({ color: '#111214', roughness: .5 }),
@@ -53,11 +57,14 @@ export function buildKitchen(scene) {
   const K = {};
   add(new THREE.PlaneGeometry(12, 12).rotateX(-Math.PI / 2), M.floor, 0, 0, 0, scene);
   add(new THREE.PlaneGeometry(10, 5), M.wall, 0, 2.5, -1.7, scene);
-  add(new THREE.PlaneGeometry(10, .75), M.tile, 0, 1.3, -1.69, scene);              // salpicadero de azulejo blanco
+  const tileFull = M.tile.clone(); tileFull.map = M.tile.map.clone(); tileFull.map.repeat.set(6, 3.6); tileFull.map.needsUpdate = true;
+  add(new THREE.PlaneGeometry(10, 1.8), tileFull, 0, 1.82, -1.69, scene);            // azulejo blanco hasta arriba
   // mostrador / isla de trabajo
-  add(new RoundedBoxGeometry(4.2, .86, .9, 3, .01), M.cabinet, 0, .43, 0, scene);
-  add(new RoundedBoxGeometry(4.3, .05, 1.0, 3, .012), M.quartz, 0, COUNTER_Y - .025, 0, scene);
-  for (let i = -3; i <= 3; i++) { add(new THREE.BoxGeometry(.004, .8, .004), M.black, i * .6, .43, .452, scene, false); add(new RoundedBoxGeometry(.32, .018, .025, 2, .008), M.steel, i * .6 + .3, .78, .47, scene); }
+  add(new RoundedBoxGeometry(4.2, .86, .9, 3, .01), M.steel, 0, .43, 0, scene);
+  add(new RoundedBoxGeometry(4.3, .045, 1.0, 3, .01), M.steelTop, 0, COUNTER_Y - .0225, 0, scene);
+  add(new THREE.BoxGeometry(4.3, .06, .02), M.steelTop, 0, COUNTER_Y - .03, .5, scene);   // borde frontal marino
+  for (let i = -3; i <= 3; i++) { add(new THREE.BoxGeometry(.006, .78, .006), M.black, i * .6, .43, .452, scene, false); add(new RoundedBoxGeometry(.3, .02, .03, 2, .009), M.steelDark, i * .6 + .3, .74, .47, scene); }
+  add(new THREE.BoxGeometry(4.2, .03, .9), M.steelDark, 0, .12, 0, scene);   // entrepaño bajo
   // tira LED bajo la encimera
   add(new THREE.BoxGeometry(4.2, .01, .01), M.led, 0, .88, .49, scene, false);
   // encimera trasera con fogón y estantes
@@ -70,6 +77,38 @@ export function buildKitchen(scene) {
   // macetas de hierbas
   for (const x of [-.4, -.1]) { add(new THREE.CylinderGeometry(.07, .06, .12, 24), new THREE.MeshStandardMaterial({ color: '#d9d4c8', roughness: .8 }), x - 1.6, 1.0, -1.45, scene);
     for (let k = 0; k < 9; k++) add(new THREE.SphereGeometry(.035 + rnd(k + x * 9) * .02, 12, 10), M.green, x - 1.6 + (rnd(k) - .5) * .1, 1.09 + rnd(k + 3) * .06, -1.45 + (rnd(k + 5) - .5) * .1, scene); }
+  // campana extractora de acero sobre el fogón
+  { const hood = new THREE.Group(); hood.position.set(-1.05, 2.05, -.05); scene.add(hood);
+    add(new THREE.BoxGeometry(.9, .32, .8), M.steel, 0, .16, 0, hood); add(new THREE.BoxGeometry(.25, 1.2, .25), M.steel, 0, .9, -.2, hood);
+    add(new THREE.BoxGeometry(.86, .02, .76), M.steelDark, 0, -.005, 0, hood); for (let i = 0; i < 6; i++) add(new THREE.BoxGeometry(.8, .006, .02), M.black, 0, -.016, -.3 + i * .12, hood, false); }
+  // riel de utensilios colgados (izquierda)
+  { const rx = -2.3, ry = 1.62, rz = -1.64; add(new THREE.CylinderGeometry(.008, .008, 1.3, 10).rotateZ(Math.PI / 2), M.steel, rx, ry, rz, scene);
+    for (let i = 0; i < 7; i++) { const x = rx - .55 + i * .18, kind = i % 3; add(new THREE.TorusGeometry(.012, .003, 6, 12), M.steel, x, ry - .012, rz, scene, false);
+      add(new THREE.CylinderGeometry(.005, .005, .3, 8), M.steel, x, ry - .17, rz + .01, scene);
+      if (kind === 0) add(new THREE.SphereGeometry(.045, 20, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), M.steel, x, ry - .33, rz + .03, scene);
+      else if (kind === 1) add(new RoundedBoxGeometry(.07, .1, .006, 2, .003), M.black, x, ry - .36, rz + .015, scene);
+      else { const w = new THREE.Group(); w.position.set(x, ry - .4, rz + .02); scene.add(w); for (let k = 0; k < 4; k++) { const l = add(new THREE.TorusGeometry(.04, .002, 6, 24, Math.PI), M.steel, 0, 0, 0, w, false); l.rotation.set(0, k * Math.PI / 4, Math.PI); l.scale.set(.6, 1.4, 1); } } } }
+  // ollas en la encimera trasera
+  for (const [x, r, h] of [[-1.8, .16, .3], [-1.4, .12, .22], [1.6, .14, .26]]) { add(new THREE.CylinderGeometry(r, r, h, 32, 1, true), M.steel, x, .94 + h / 2, -1.42, scene); add(new THREE.CylinderGeometry(r + .005, r + .005, .012, 32), M.steelDark, x, .94 + h + .006, -1.42, scene);
+    add(new THREE.SphereGeometry(.02, 12, 8), M.black, x, .94 + h + .025, -1.42, scene); }
+  // contenedores con mise en place (salsas, cebolla, cilantro)
+  for (let i = 0; i < 4; i++) { const x = 1.0 + i * .14; add(new THREE.CylinderGeometry(.055, .05, .14, 20), new THREE.MeshPhysicalMaterial({ color: '#ffffff', roughness: .15, transparent: true, opacity: .35 }), x, 1.0, -1.45, scene, false);
+    add(new THREE.CylinderGeometry(.05, .046, .1, 20), new THREE.MeshStandardMaterial({ color: ['#b3261a', '#3f8f2f', '#f2efe4', '#e8a33a'][i], roughness: .4 }), x, .985, -1.45, scene); }
+  // pila de platos junto al pase
+  for (let i = 0; i < 8; i++) add(new THREE.CylinderGeometry(.13, .1, .016, 40), M.plate, 1.75, .95 + i * .017, -1.4, scene);
+  // TROMPO de pastor girando junto a su quemador vertical (detalle único de taquería)
+  K.trompo = new THREE.Group(); K.trompo.position.set(.45, .94, -1.38); scene.add(K.trompo);
+  add(new RoundedBoxGeometry(.4, .62, .06, 3, .02), M.steelDark, 0, .4, -.2, K.trompo);
+  K.trompoGlow = add(new THREE.PlaneGeometry(.3, .45), new THREE.MeshBasicMaterial({ color: '#ff6a1a', toneMapped: false }), 0, .4, -.165, K.trompo, false);
+  K.trompoLight = new THREE.PointLight('#ff7a2a', 1.4, 1.4); K.trompoLight.position.set(.45, 1.35, -1.25); scene.add(K.trompoLight);
+  add(new THREE.CylinderGeometry(.006, .006, .8, 8), M.steel, 0, .42, 0, K.trompo);
+  add(new THREE.CylinderGeometry(.09, .09, .015, 24), M.steel, 0, .06, 0, K.trompo);
+  { const prof = []; for (let i = 0; i <= 24; i++) { const u = i / 24; prof.push(new THREE.Vector2(.07 + Math.sin(u * Math.PI) * .03 + (1 - u) * .04 + (i % 2) * .004, .07 + u * .52)); } prof.push(new THREE.Vector2(0, .6));
+    K.meatCone = add(new THREE.LatheGeometry(prof, 40), new THREE.MeshPhysicalMaterial({ roughness: .4, clearcoat: .6, map: canvasTex(256, 512, g => { g.fillStyle = '#9b2c12'; g.fillRect(0, 0, 256, 512);
+      for (let y = 0; y < 512; y += 9) { g.fillStyle = `rgba(${rnd(y) > .5 ? 60 : 200},${rnd(y) > .5 ? 20 : 70},10,.35)`; g.fillRect(0, y, 256, 4); }
+      for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(40,10,0,${rnd(i) * .5})`; g.fillRect(rnd(i + 1) * 256, rnd(i + 2) * 512, 6, 2); } }) }), 0, 0, 0, K.trompo); }
+  add(new THREE.CylinderGeometry(.045, .055, .09, 24), new THREE.MeshPhysicalMaterial({ color: '#f3c440', roughness: .3, clearcoat: .7 }), 0, .66, 0, K.trompo);
+  for (let i = 0; i < 6; i++) { const l = add(new THREE.ConeGeometry(.012, .09, 6), M.green, Math.cos(i) * .02, .74, Math.sin(i) * .02, K.trompo); l.rotation.set(Math.cos(i) * .5, 0, Math.sin(i) * .5); }
   // lámparas colgantes
   for (const x of [-1.2, 0, 1.2]) { add(new THREE.CylinderGeometry(.004, .004, 1.2, 6), M.black, x, 2.95, -.1, scene, false); const sh = add(new THREE.ConeGeometry(.17, .16, 32, 1, true), new THREE.MeshStandardMaterial({ color: '#111', roughness: .4, side: THREE.DoubleSide }), x, 2.3, -.1, scene, false);
     add(new THREE.SphereGeometry(.05, 16, 12), M.led, x, 2.24, -.1, scene, false); }

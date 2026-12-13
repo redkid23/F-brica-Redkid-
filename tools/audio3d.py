@@ -6,7 +6,8 @@ import numpy as np
 SR = 44100
 orden = json.load(open(sys.argv[1])); voz_path, out = sys.argv[2], sys.argv[3]
 T = orden['total']; N = int(T * SR); rng = np.random.default_rng(7)
-PL = {n: (a, b) for n, a, b in orden['planos']}
+I0 = orden.get('intro', 0)   # el intro (letrero de neón) va antes del plano 0
+PL = {n: (a + I0, b + I0) for n, a, b in orden['planos']}
 music = np.zeros(N); fx = np.zeros(N)
 def env(n, a=.005, r=.3):
     t = np.arange(n) / SR; return np.minimum(1, t / a) * np.exp(-t / r)
@@ -34,16 +35,17 @@ hat = hp(noise(.05), .5) * env(int(.05 * SR), .001, .012) * .35
 stop = [PL[s] for s in ('caida', 'cara') if s in PL]     # la música se corta en el chiste (silencio cómico)
 def muted(t): return any(a + .05 <= t < b - .3 for a, b in stop)
 for b in range(int(T / bar) + 1):
-    t0 = b * bar; c = chords[b % 4]
+    t0 = I0 + b * bar; c = chords[b % 4]
+    if t0 >= T: break
     if muted(t0) and muted(t0 + bar * .5): continue
     for k, m in enumerate(c):
         put(music, t0 + k * .015, tone(hz(m), bar * .95, (1, .35, .12, .05), 1.4, vib=.002), .08)
         put(music, t0 + beat * 2.5 + k * .015, tone(hz(m), beat * 1.4, (1, .35, .12), .5), .045)
     put(music, t0, tone(hz(bass[b % 4]), beat * 1.8, (1, .3), .5), .28); put(music, t0 + beat * 2.5, tone(hz(bass[b % 4] + 7), beat, (1, .3), .3), .2)
-    if 3.8 <= t0 < T - 5.5:
+    if I0 + 3.8 <= t0 < T - 5.5:
         for q in range(4): put(music, t0 + q * beat + (.03 if q % 2 else 0), hat, .7 if q % 2 else .5); put(music, t0 + q * beat + beat / 2 + .04, hat, .3)
         put(music, t0, kick, .55); put(music, t0 + beat * 2.5, kick, .4); put(music, t0 + beat, snare, .4); put(music, t0 + beat * 3, snare, .4)
-    if b % 2 == 1 and 8 < t0 < T - 6:
+    if b % 2 == 1 and I0 + 8 < t0 < T - 6:
         for q, m in enumerate([76, 74, 72, 69, 72]):
             n = int(.5 * SR); p = int(SR / hz(m)); buf = rng.uniform(-1, 1, p); o = np.zeros(n)
             for i in range(n): o[i] = buf[i % p]; buf[i % p] = .996 * .5 * (buf[i % p] + buf[(i + 1) % p])
@@ -52,7 +54,7 @@ music += lp(noise(T), .02)[:N] * .006 + (rng.random(N) > .9997) * rng.standard_n
 mask = np.ones(N)
 for a, b in stop:  # corte seco de la música durante el chiste
     i, j = int((a + .05) * SR), int((b - .3) * SR); mask[i:j] = 0; mask[j:j + int(.3 * SR)] = np.linspace(0, 1, len(mask[j:j + int(.3 * SR)]))
-music *= mask * np.minimum(1, np.arange(N) / (SR * .8)) * np.minimum(1, (N - np.arange(N)) / (SR * 1.5))
+music *= mask * np.clip((np.arange(N) - I0 * SR) / (SR * .8), 0, 1) * np.minimum(1, (N - np.arange(N)) / (SR * 1.5))
 # ---------- efectos ----------
 def printer(t0, t1):
     for t in np.arange(t0, t1, .08): put(fx, t, np.sign(np.sin(2 * np.pi * 210 * np.arange(int(.06 * SR)) / SR)) * env(int(.06 * SR), .002, .02), .05)
@@ -62,8 +64,12 @@ def sizzle(a, b, g):
     n = noise(b - a); s = hp(n, .55) * (.6 + .4 * lp(np.abs(noise(b - a)), .0008) * 4)
     s += (rng.random(len(n)) > .9985) * rng.standard_normal(len(n)) * 3; s *= np.minimum(1, np.arange(len(n)) / (SR * .3)) * np.minimum(1, (len(n) - np.arange(len(n))) / (SR * .3)); put(fx, a, s, g)
 for n, a, b in orden['planos'][1:]:  # whoosh en cada corte
-    put(fx, a - .15, hp(noise(.3), .2) * np.sin(np.linspace(0, np.pi, int(.3 * SR))) ** 2, .12)
-if 'print' in PL: printer(.6, 3.2)
+    put(fx, a + I0 - .15, hp(noise(.3), .2) * np.sin(np.linspace(0, np.pi, int(.3 * SR))) ** 2, .12)
+if 'print' in PL: printer(at('print', .6), at('print', 3.2))
+if I0 > 0:  # neón que se enciende: chasquidos + zumbido de 120 Hz
+    for c in (.18, .34, .5): put(fx, c, hp(noise(.04), .4) * env(int(.04 * SR), .001, .01), .35)
+    d = I0 + .6; hum = tone(120, d, (1, .5, .3, .2), 9) * np.clip(np.arange(int(d * SR)) / SR - .5, 0, .1) * 10
+    put(fx, .5, hum * np.minimum(1, (len(hum) - np.arange(len(hum))) / (SR * .5)), .05)
 if 'take' in PL: put(fx, at('take', 1.15), hp(noise(.12), .3) * env(int(.12 * SR), .001, .04), .35); put(fx, at('take', 2.3), tone(880, .3, (1, .4), .12), .1)
 if 'mise' in PL: [pop(at('mise', u)) for u in (.4, 1.2, 1.8, 2.4, 3.0)]
 if 'adobo' in PL: pop(at('adobo', 3.0), 700)
