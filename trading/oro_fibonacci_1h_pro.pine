@@ -1,4 +1,7 @@
 //@version=6
+// ⚠️ CORRECCIÓN (13-dic-2026): el backtest que daba +0,15 R tenía un error (descartaba las velas que tocaban
+// la entrada y el stop a la vez). Corregido, el resultado es ≈ 0 R por operación: NO es rentable.
+// TradingView lo confirmó (2025–2026: 22,8 % de acierto, PF 0,89). Úsala solo para estudiar.
 // =====================================================================
 //  ORO – FIBONACCI PRO (1 HORA)
 //

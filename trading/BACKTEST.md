@@ -72,3 +72,9 @@ Se probaron 648 variantes: fuerza del pivote 5/10/20, tramo mínimo en $ y en % 
 - Versión base: acierto de alrededor del 24 % (necesita ~30 % para empatar con objetivo a 2,3R) y pérdidas todos los años.
 - Solo 3 de 432 variantes (con el tramo medido en %) ganaron en las dos mitades, y lo hicieron con unos +0,01 R por operación. Es ruido.
 - Conclusión: tampoco tiene ventaja estadística en el oro. → `oro_fibonacci_0618.pine` (para estudiar / demo).
+
+---
+
+# Corrección: Fibonacci PRO 1h
+El +0,15 R era un error del backtest: las velas que tocaban la entrada y el stop a la vez se cancelaban en lugar de contar como pérdida. Corregido, da −0,006 R (2014–2021: −0,07; 2022–2026: +0,09), con solo 5 de 72 variantes positivas. TradingView coincide: 2025–2026, 294 operaciones, 22,8 % de acierto, PF 0,89.
+**De todo lo probado, la única estrategia que sigue siendo rentable en las dos mitades es la de tendencia de 6 meses en diario** (`oro_tendencia_6m.pine`). Esa no tiene este error, porque decide al cierre diario y entra al día siguiente.

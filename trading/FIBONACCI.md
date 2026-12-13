@@ -58,6 +58,8 @@ En TradingView las extensiones aparecen como 1,272 y 1,618 del lado del origen, 
 - Con tantos niveles (0,236 / 0,382 / 0,5 / 0,618 / 0,705 / 0,786), **casi siempre "se respeta" alguno**. Por eso, mirando el gráfico después, parece infalible: es sesgo de confirmación.
 - La única forma de saber si sirve es fijar las reglas antes y probarlas en muchos años. Eso es lo que hicimos.
 
+> ⚠️ **Corrección (13-dic-2026):** el resultado positivo de la versión de 1 hora venía de un error del backtest: cuando una misma vela tocaba la entrada y el stop, la operación se descartaba en vez de contarse como pérdida. Ya corregido, la versión de 1 hora da **−0,006 R** por operación, es decir, empata antes de los costos del bróker. Solo 5 de 72 variantes salen positivas. TradingView mostró lo mismo en 2025–2026: 22,8 % de acierto y PF 0,89. **Ninguna versión de Fibonacci resultó rentable en el oro.** La tabla de abajo es la original, sin corregir.
+
 ## 6. Lo que dicen 12 años de oro (2014–2026, costo $0,35/oz)
 
 | Versión | Temporalidad | Resultado |
