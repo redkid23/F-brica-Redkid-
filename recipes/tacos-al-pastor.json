@@ -1,0 +1,117 @@
+{
+  "slug": "tacos-al-pastor",
+  "tag": "// receta mexicana · mexican recipe",
+  "title": {
+    "a": "TACOS",
+    "b": "AL PASTOR"
+  },
+  "en": "Homemade al pastor tacos, no spit",
+  "hero": "tacos_plate",
+  "ingredients": [
+    ["Cerdo (espaldilla)", "Pork shoulder", "pork"],
+    ["Chiles y achiote", "Chiles & achiote", "chiles"],
+    ["Ajo y especias", "Garlic & spices", "garlic"],
+    ["Vinagre", "Vinegar", "water"],
+    ["Piña", "Pineapple", "pineapple"],
+    ["Tortillas de maíz", "Corn tortillas", "tortillas"],
+    ["Cebolla", "Onion", "onion"],
+    ["Cilantro", "Cilantro", "cilantro"],
+    ["Limón", "Lime", "lime"]
+  ],
+  "steps": [
+    {
+      "dur": 5,
+      "tag": "el adobo",
+      "a": "PREPARA EL",
+      "b": "ADOBO",
+      "en": "Make the marinade",
+      "action": "make_adobo",
+      "sfx": "sizzle",
+      "check": [
+        ["Tuesta 30 s, sin quemar", "Toast 30 s, don't burn", 0.9],
+        ["+ achiote, vinagre, piña", "+ achiote, vinegar, pineapple", 2.5],
+        ["Licúa y cuela", "Blend & strain", 4.0]
+      ]
+    },
+    {
+      "dur": 4.5,
+      "tag": "el cerdo",
+      "a": "MARINA EL",
+      "b": "CERDO",
+      "en": "Marinate the pork",
+      "action": "marinate_pork",
+      "params": {
+        "hours": 2
+      },
+      "check": [
+        ["Filetes de 0,5 cm", "0.5 cm slices", 0.8],
+        ["Bien cubiertos", "Fully coated", 2.0],
+        ["2 h en nevera (o noche)", "2 h in the fridge (or overnight)", 3.4]
+      ]
+    },
+    {
+      "dur": 5.5,
+      "tag": "a la plancha",
+      "a": "A LA",
+      "b": "PLANCHA",
+      "en": "Sear in batches",
+      "action": "sear_pastor",
+      "sfx": "sizzle",
+      "check": [
+        ["Sartén muy caliente", "Smoking hot pan", 0.6],
+        ["Pocas, sin amontonar", "Don't crowd the pan", 1.8],
+        ["2–3 min/lado + piña", "2–3 min per side + pineapple", 3.6]
+      ],
+      "error": {
+        "es": "Sartén llena = carne gris",
+        "en": "Crowded pan = grey meat",
+        "at": 0.2
+      },
+      "bubble": {
+        "es": "¿Piña? ¡Mamma mia!",
+        "at": 3.8
+      }
+    },
+    {
+      "dur": 5,
+      "tag": "el secreto",
+      "a": "PICA Y",
+      "b": "REDORA",
+      "en": "Chop & sear again",
+      "action": "chop_resear",
+      "sfx": "sizzle",
+      "check": [
+        ["Pica fino", "Chop finely", 0.8],
+        ["De vuelta a la sartén", "Back in the pan", 2.4],
+        ["1 min: puntas crujientes", "1 min: crispy edges", 3.8]
+      ],
+      "secreto": {
+        "es": "Doble dorado: pica y redora",
+        "en": "Chop & sear again",
+        "at": 2.6
+      }
+    },
+    {
+      "dur": 5,
+      "tag": "a comer",
+      "a": "ARMA LOS",
+      "b": "TACOS",
+      "en": "Build the tacos",
+      "action": "build_tacos",
+      "check": [
+        ["Tortilla bien caliente", "Warm tortilla", 1.0],
+        ["Carne + piña", "Pork + pineapple", 2.4],
+        ["Cebolla, cilantro, salsa", "Onion, cilantro, salsa", 3.8]
+      ],
+      "bubble": {
+        "es": "…¡Va bene!",
+        "at": 3.4
+      }
+    }
+  ],
+  "taste": {
+    "say": "¡QUÉ CHIDO!",
+    "sub": "¡Riquísimo! · So good!",
+    "hold": "taco"
+  }
+}
