@@ -1,0 +1,53 @@
+# 🍳 Fábrica RedKid
+
+Fábrica de videos de recetas animadas con **RedKid**, el chef italiano panzón.
+Cada video es un archivo de receta (`recipes/*.json`) y la fábrica lo convierte en un
+video vertical **1080×1920** (TikTok, Reels, Shorts), con textos en **español e inglés**,
+música y efectos de sonido.
+
+## Videos que ya hay
+| Receta | Archivo | Duración |
+|---|---|---|
+| Pollo Alfredo | `recipes/pollo-alfredo.json` | 37 s |
+| Arepa Reina Pepiada | `recipes/arepa-pepiada.json` | 42,5 s |
+
+## Instalar (una sola vez)
+Necesitas **Node.js 18+**, **Python 3 con numpy** y **ffmpeg**.
+```bash
+npm install                  # instala Playwright
+npx playwright install chromium
+pip install numpy
+```
+(Puedes pedirle a Claude Code: *"prepárame Node, Python con numpy y ffmpeg para esta carpeta"*.)
+
+## Hacer un video
+```bash
+node tools/render.js recipes/arepa-pepiada.json --preview   # hoja de fotogramas para revisar
+node tools/render.js recipes/arepa-pepiada.json             # video final -> out/arepa-pepiada.mp4
+```
+
+## Hacer una receta NUEVA con Claude Code
+Abre esta carpeta en Claude Code y escribe, por ejemplo:
+> Lee REGLAS.md y haz el video de RedKid de **tacos al pastor**.
+
+Claude crea `recipes/tacos-al-pastor.json`, dibuja las acciones que falten en
+`engine/actions_*.js`, revisa la vista previa según las reglas y genera el video.
+
+## Cómo está hecha
+```
+engine/
+  index.html          página que dibuja el video (canvas)
+  core.js             colores, utilidades, fondo, título y lista de pasos
+  chef.js             el chef RedKid (poses: point, wave, taste, kiss)
+  props.js            objetos: sartén, olla, tabla, cuchillo, plato de pasta...
+  props_arepa.js      objetos: arepa, budare, bowl, aguacate, mayonesa...
+  scenes.js           escenas comunes: gancho, ingredientes, paso, prueba, final + iconos
+  actions_alfredo.js  animaciones de los pasos del pollo Alfredo
+  actions_arepa.js    animaciones de los pasos de la arepa
+recipes/              una receta = un video
+tools/render.js       renderiza fotograma a fotograma y une todo con ffmpeg
+tools/audio.py        música (tarantela) + efectos sincronizados
+out/                  aquí salen los videos (no se guarda en git)
+```
+La música es generada por código y es libre de derechos. En TikTok o Instagram
+conviene cambiarla por un audio en tendencia dentro de la app.
