@@ -55,7 +55,21 @@ SCN.step = (lt, t, R, S, n) => {
   header(lt, { tag: `// paso ${n} · ${S.tag}`, a: S.a, b: S.b, en: S.en, step: String(n), total });
   ACT[S.action](lt, t, S.params || {});
   checklist(lt, `PASO ${n} · STEP ${n}`, S.check);
+  if (S.secreto) secretStamp(lt, S.secreto);
 };
+// Sello "SECRETO DE COCINA": un truco real de restaurante por video (ver ADN.md)
+function secretStamp(lt, sc) {
+  const p = pop(lt, sc.at || 1, .45); if (p <= 0) return;
+  ctx.save(); ctx.translate(540, 500); ctx.rotate(-0.04); ctx.scale(p, p);
+  ctx.font = '40px Anton'; const tw = Math.max(ctx.measureText(sc.es).width, 360) + 150;
+  rr(-tw / 2, -52, tw, 104, 18); fs(C.ink);
+  rr(-tw / 2 + 8, -44, tw - 16, 88, 12); fs(null, '#FFC93C', 3);
+  // candado
+  const lx = -tw / 2 + 58; rr(lx - 20, -8, 40, 34, 6); fs('#FFC93C'); ctx.beginPath(); ctx.arc(lx, -10, 13, Math.PI, 0); ctx.strokeStyle = '#FFC93C'; ctx.lineWidth = 7; ctx.stroke();
+  ctx.textAlign = 'left'; ctx.fillStyle = '#FFC93C'; ctx.font = '700 24px "JetBrains Mono"'; ctx.fillText('SECRETO DE COCINA', lx + 42, -14);
+  ctx.fillStyle = '#fff'; ctx.font = '40px Anton'; ctx.fillText(sc.es, lx + 42, 30);
+  ctx.restore();
+}
 function star(x, y, r, col) { ctx.beginPath(); for (let i = 0; i < 10; i++) { const a = i * Math.PI / 5 - Math.PI / 2, rr2 = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * rr2, y + Math.sin(a) * rr2); } ctx.closePath(); fs(col, C.ink, 5); }
 SCN.taste = (lt, t, R) => {
   header(lt, { tag: '// la prueba · taste test', a: 'LA', b: 'PRUEBA', en: 'The taste test', center: true });

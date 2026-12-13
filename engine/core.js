@@ -77,28 +77,38 @@ function header(lt, o) {
   }
 }
 
+// Lista de pasos con estilo "COMANDA" de cocina (sello de RedKid: viene de una cocina real)
 function checklist(lt, label, items) {
-  const x = 50, y = 1330, w = 545, rowH = 100;
-  const h = 78 + items.length * rowH;
+  const x = 50, y = 1320, w = 545, rowH = 100;
+  const h = 112 + items.length * rowH;
   const a = easeOut(prog(lt, .3, .7));
-  ctx.save(); ctx.globalAlpha *= a; ctx.translate(0, (1 - a) * 60);
-  ctx.shadowColor = 'rgba(60,30,10,0.18)'; ctx.shadowBlur = 40; ctx.shadowOffsetY = 12;
-  rr(x, y, w, h, 28); fs('#fff');
-  ctx.shadowColor = 'transparent';
-  ctx.textAlign = 'left'; ctx.font = '28px "JetBrains Mono"'; ctx.fillStyle = C.gray; ctx.fillText(label, x + 30, y + 50);
+  const n = (label.match(/\d+/) || ['1'])[0];
+  ctx.save(); ctx.globalAlpha *= a; ctx.translate(x + w / 2, y); ctx.rotate(-0.025 + (1 - a) * -0.12); ctx.translate(-(x + w / 2), -y + (1 - a) * 80);
+  // papel con borde de corte en zigzag abajo
+  const paper = () => { ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + h);
+    for (let k = 0, zz = 22; k <= w / zz; k++) ctx.lineTo(x + w - k * zz, y + h + (k % 2 ? 14 : 0)); ctx.lineTo(x, y); ctx.closePath(); };
+  ctx.shadowColor = 'rgba(60,30,10,0.22)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 12; paper(); fs('#FFFDF5'); ctx.shadowColor = 'transparent';
+  paper(); fs(null, 'rgba(29,29,31,0.25)', 3);
+  // imán rojo que sujeta la comanda
+  circ(x + w / 2, y + 4, 26); fs(C.red, C.ink, 6); ctx.font = '22px "Lilita One"'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.fillText('RK', x + w / 2, y + 12);
+  ctx.textAlign = 'left'; ctx.fillStyle = C.ink; ctx.font = '700 30px "JetBrains Mono"'; ctx.fillText(`COMANDA #${n.padStart(2, '0')}`, x + 26, y + 66);
+  ctx.textAlign = 'right'; ctx.font = '24px "JetBrains Mono"'; ctx.fillStyle = C.gray; ctx.fillText(`MESA RK · ${label.replace(/^PASO\s*\d+\s*·\s*/, '')}`, x + w - 26, y + 66);
+  ctx.setLineDash([10, 8]); ctx.beginPath(); ctx.moveTo(x + 20, y + 88); ctx.lineTo(x + w - 20, y + 88); ctx.strokeStyle = 'rgba(29,29,31,0.35)'; ctx.lineWidth = 3; ctx.stroke(); ctx.setLineDash([]);
+  ctx.textAlign = 'left';
   items.forEach(([es, en, at], i) => {
-    const yy = y + 78 + i * rowH;
+    const yy = y + 104 + i * rowH;
     withAlpha(easeOut(prog(lt, at - .5, at - .2)), () => {
-      const done = prog(lt, at, at + .25);
-      rr(x + 28, yy + 6, 50, 50, 12);
-      if (done > 0) { fs(C.red); ctx.beginPath(); const p = easeOut(done);
-        ctx.moveTo(x + 40, yy + 31); ctx.lineTo(x + 50, yy + 42);
-        ctx.lineTo(lerp(x + 50, x + 67, p), lerp(yy + 42, yy + 20, p));
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.stroke();
-        if (done < 1) { withAlpha(1 - done, () => { circ(x + 53, yy + 31, 30 + 30 * done); fs(null, C.red, 4); }); }
-      } else fs('#fff', '#CFC6BC', 5);
-      ctx.fillStyle = C.ink; let fz = 46; ctx.font = `${fz}px Anton`; const mw = ctx.measureText(es).width; if (mw > w - 135) fz *= (w - 135) / mw; ctx.font = `${fz}px Anton`; ctx.fillText(es, x + 98, yy + 44);
-      ctx.fillStyle = C.gray; ctx.font = '500 27px Inter'; ctx.fillText(en, x + 99, yy + 82);
+      const done = prog(lt, at, at + .3);
+      ctx.fillStyle = C.gray; ctx.font = '700 30px "JetBrains Mono"'; ctx.fillText(`${i + 1}x`, x + 26, yy + 40);
+      ctx.fillStyle = C.ink; let fz = 46; ctx.font = `${fz}px Anton`; let mw = ctx.measureText(es).width; if (mw > w - 165) fz *= (w - 165) / mw; ctx.font = `${fz}px Anton`; mw = ctx.measureText(es).width;
+      ctx.fillText(es, x + 84, yy + 42);
+      ctx.fillStyle = C.gray; ctx.font = '500 27px Inter'; ctx.fillText(en, x + 85, yy + 80);
+      if (done > 0) { const p = easeOut(done);
+        // tachado a boli rojo + visto, como en el pase de cocina
+        ctx.beginPath(); ctx.moveTo(x + 78, yy + 26); ctx.lineTo(x + 78 + (mw + 14) * p, yy + 22 + Math.sin(p * 9) * 2);
+        ctx.strokeStyle = 'rgba(224,49,43,0.7)'; ctx.lineWidth = 4; ctx.lineCap = 'round'; ctx.stroke();
+        const q = prog(done, .5, 1); if (q > 0) { ctx.beginPath(); ctx.moveTo(x + w - 62, yy + 22); ctx.lineTo(x + w - 50, yy + 36); ctx.lineTo(lerp(x + w - 50, x + w - 26, q), lerp(yy + 36, yy + 4, q)); ctx.lineWidth = 8; ctx.stroke(); }
+      }
     });
   });
   ctx.restore();

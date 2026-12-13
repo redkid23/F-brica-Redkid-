@@ -1,27 +1,229 @@
 {
   "slug": "arepa-pepiada",
   "tag": "// receta venezolana · venezuelan recipe",
-  "title": { "a": "AREPA", "b": "PEPIADA" },
+  "title": {
+    "a": "AREPA",
+    "b": "PEPIADA"
+  },
   "en": "Venezuelan Reina Pepiada arepa",
   "hero": "arepa_plate",
   "ingredients": [
-    ["Pollo", "Chicken breast", "chicken"], ["Aguacate", "Avocado", "avocado"], ["Mayonesa", "Mayonnaise", "mayo"],
-    ["Cebolla", "Onion", "onion"], ["Cilantro", "Cilantro", "cilantro"], ["Limón", "Lime", "lime"],
-    ["Harina de maíz", "Precooked corn flour", "flour"], ["Agua", "Water", "water"], ["Sal", "Salt", "salt"]
+    [
+      "Pollo",
+      "Chicken breast",
+      "chicken"
+    ],
+    [
+      "Aguacate",
+      "Avocado",
+      "avocado"
+    ],
+    [
+      "Mayonesa",
+      "Mayonnaise",
+      "mayo"
+    ],
+    [
+      "Cebolla",
+      "Onion",
+      "onion"
+    ],
+    [
+      "Cilantro",
+      "Cilantro",
+      "cilantro"
+    ],
+    [
+      "Limón",
+      "Lime",
+      "lime"
+    ],
+    [
+      "Harina de maíz",
+      "Precooked corn flour",
+      "flour"
+    ],
+    [
+      "Agua",
+      "Water",
+      "water"
+    ],
+    [
+      "Sal",
+      "Salt",
+      "salt"
+    ]
   ],
   "steps": [
-    { "dur": 4.5, "tag": "el pollo", "a": "COCINA EL", "b": "POLLO", "en": "Boil the chicken", "action": "boil_chicken", "sfx": "bubble", "params": { "minutes": 25 },
-      "check": [["Agua, cebolla y sal", "Water, onion & salt", 1.4], ["25 minutos", "25 minutes", 2.6], ["Deja enfriar", "Let it cool", 3.8]] },
-    { "dur": 4, "tag": "desmechar", "a": "DESMECHA EL", "b": "POLLO", "en": "Shred the chicken", "action": "shred_chicken",
-      "check": [["Con dos tenedores", "Use two forks", 1.0], ["Tiras finitas", "Thin shreds", 2.4], ["¡Listo!", "Done!", 3.4]] },
-    { "dur": 5, "tag": "el relleno", "a": "LA REINA", "b": "PEPIADA", "en": "The filling", "action": "pepiada_mix",
-      "check": [["Pollo + aguacate", "Chicken + avocado", 1.0], ["Mayonesa + cebolla", "Mayo + onion", 2.3], ["Cilantro + limón", "Cilantro + lime", 3.5]] },
-    { "dur": 5, "tag": "la masa", "a": "PREPARA LA", "b": "MASA", "en": "Make the dough", "action": "make_dough",
-      "check": [["Agua + sal", "Water + salt", 1.0], ["Harina de maíz", "Precooked corn flour", 2.1], ["Bolitas y aplasta", "Shape balls & flatten", 4.0]] },
-    { "dur": 5, "tag": "a cocinar", "a": "AL", "b": "BUDARE", "en": "Cook on the griddle", "action": "griddle_arepas", "sfx": "sizzle",
-      "check": [["Budare caliente", "Hot griddle (budare)", 0.8], ["5–7 min por lado", "5–7 min per side", 2.6], ["Suenan huecas = listas", "Sound hollow = ready", 4.2]] },
-    { "dur": 5, "tag": "a comer", "a": "RELLENA Y", "b": "SIRVE", "en": "Stuff & serve", "action": "stuff_arepa",
-      "check": [["Ábrela por un lado", "Slice it open", 1.1], ["Rellena con pepiada", "Stuff with the filling", 2.9], ["¡A comer!", "Ready to eat!", 4.3]] }
+    {
+      "dur": 4.5,
+      "tag": "el pollo",
+      "a": "COCINA EL",
+      "b": "POLLO",
+      "en": "Boil the chicken",
+      "action": "boil_chicken",
+      "sfx": "bubble",
+      "params": {
+        "minutes": 25
+      },
+      "check": [
+        [
+          "Agua, cebolla y sal",
+          "Water, onion & salt",
+          1.4
+        ],
+        [
+          "25 minutos",
+          "25 minutes",
+          2.6
+        ],
+        [
+          "Deja enfriar",
+          "Let it cool",
+          3.8
+        ]
+      ]
+    },
+    {
+      "dur": 4,
+      "tag": "desmechar",
+      "a": "DESMECHA EL",
+      "b": "POLLO",
+      "en": "Shred the chicken",
+      "action": "shred_chicken",
+      "check": [
+        [
+          "Con dos tenedores",
+          "Use two forks",
+          1.0
+        ],
+        [
+          "Tiras finitas",
+          "Thin shreds",
+          2.4
+        ],
+        [
+          "¡Listo!",
+          "Done!",
+          3.4
+        ]
+      ],
+      "secreto": {
+        "es": "Desmecha en caliente: sale más fácil",
+        "en": "Shred it warm",
+        "at": 1.4
+      }
+    },
+    {
+      "dur": 5,
+      "tag": "el relleno",
+      "a": "LA REINA",
+      "b": "PEPIADA",
+      "en": "The filling",
+      "action": "pepiada_mix",
+      "check": [
+        [
+          "Pollo + aguacate",
+          "Chicken + avocado",
+          1.0
+        ],
+        [
+          "Mayonesa + cebolla",
+          "Mayo + onion",
+          2.3
+        ],
+        [
+          "Cilantro + limón",
+          "Cilantro + lime",
+          3.5
+        ]
+      ]
+    },
+    {
+      "dur": 5,
+      "tag": "la masa",
+      "a": "PREPARA LA",
+      "b": "MASA",
+      "en": "Make the dough",
+      "action": "make_dough",
+      "check": [
+        [
+          "Agua + sal",
+          "Water + salt",
+          1.0
+        ],
+        [
+          "Harina de maíz",
+          "Precooked corn flour",
+          2.1
+        ],
+        [
+          "Bolitas y aplasta",
+          "Shape balls & flatten",
+          4.0
+        ]
+      ]
+    },
+    {
+      "dur": 5,
+      "tag": "a cocinar",
+      "a": "AL",
+      "b": "BUDARE",
+      "en": "Cook on the griddle",
+      "action": "griddle_arepas",
+      "sfx": "sizzle",
+      "check": [
+        [
+          "Budare caliente",
+          "Hot griddle (budare)",
+          0.8
+        ],
+        [
+          "5–7 min por lado",
+          "5–7 min per side",
+          2.6
+        ],
+        [
+          "Suenan huecas = listas",
+          "Sound hollow = ready",
+          4.2
+        ]
+      ],
+      "secreto": {
+        "es": "Si suenan huecas, están listas",
+        "en": "Hollow sound = ready",
+        "at": 3.6
+      }
+    },
+    {
+      "dur": 5,
+      "tag": "a comer",
+      "a": "RELLENA Y",
+      "b": "SIRVE",
+      "en": "Stuff & serve",
+      "action": "stuff_arepa",
+      "check": [
+        [
+          "Ábrela por un lado",
+          "Slice it open",
+          1.1
+        ],
+        [
+          "Rellena con pepiada",
+          "Stuff with the filling",
+          2.9
+        ],
+        [
+          "¡A comer!",
+          "Ready to eat!",
+          4.3
+        ]
+      ]
+    }
   ],
-  "taste": { "say": "¡QUÉ CHÉVERE!", "sub": "¡Buenísima! · So good!", "hold": "arepa" }
+  "taste": {
+    "say": "¡QUÉ CHÉVERE!",
+    "sub": "¡Buenísima! · So good!",
+    "hold": "arepa"
+  }
 }

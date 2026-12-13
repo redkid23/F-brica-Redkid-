@@ -1,25 +1,197 @@
 {
   "slug": "pollo-alfredo",
   "tag": "// receta desde cero · from scratch",
-  "title": { "a": "POLLO", "b": "ALFREDO" },
+  "title": {
+    "a": "POLLO",
+    "b": "ALFREDO"
+  },
   "en": "Chicken Alfredo from scratch",
   "hero": "alfredo_plate",
   "ingredients": [
-    ["Pollo", "Chicken breast", "chicken"], ["Fettuccine", "Fettuccine", "nest"], ["Mantequilla", "Butter", "butter"],
-    ["Ajo", "Garlic", "garlic"], ["Crema", "Heavy cream", "cream"], ["Parmesano", "Parmesan", "cheese"],
-    ["Sal", "Salt", "salt"], ["Pimienta", "Black pepper", "pepper"], ["Perejil", "Parsley", "parsley"]
+    [
+      "Pollo",
+      "Chicken breast",
+      "chicken"
+    ],
+    [
+      "Fettuccine",
+      "Fettuccine",
+      "nest"
+    ],
+    [
+      "Mantequilla",
+      "Butter",
+      "butter"
+    ],
+    [
+      "Ajo",
+      "Garlic",
+      "garlic"
+    ],
+    [
+      "Crema",
+      "Heavy cream",
+      "cream"
+    ],
+    [
+      "Parmesano",
+      "Parmesan",
+      "cheese"
+    ],
+    [
+      "Sal",
+      "Salt",
+      "salt"
+    ],
+    [
+      "Pimienta",
+      "Black pepper",
+      "pepper"
+    ],
+    [
+      "Perejil",
+      "Parsley",
+      "parsley"
+    ]
   ],
   "steps": [
-    { "dur": 5, "tag": "el pollo", "a": "DORA EL", "b": "POLLO", "en": "Sear the chicken", "action": "sear_chicken", "sfx": "sizzle",
-      "check": [["Sal y pimienta", "Salt & pepper", 0.9], ["4–5 min por lado", "4–5 min per side", 2.3], ["¡Dorado!", "Golden brown!", 3.5]] },
-    { "dur": 4, "tag": "la pasta", "a": "HIERVE LA", "b": "PASTA", "en": "Boil the pasta", "action": "boil_pasta", "sfx": "bubble",
-      "check": [["Agua con sal", "Salted boiling water", 0.6], ["Fettuccine 10 min", "Cook 10 minutes", 1.9], ["Guarda 1 taza de agua", "Save 1 cup pasta water", 3.1]] },
-    { "dur": 6, "tag": "la salsa", "a": "LA SALSA", "b": "ALFREDO", "en": "The Alfredo sauce", "action": "alfredo_sauce", "sfx": "sizzle",
-      "check": [["Mantequilla + ajo", "Butter + garlic", 1.4], ["Crema", "Heavy cream", 3.0], ["Parmesano", "Parmesan — stir!", 4.6]] },
-    { "dur": 4, "tag": "todo junto", "a": "CORTA Y", "b": "MEZCLA", "en": "Slice & toss", "action": "slice_toss",
-      "check": [["Pollo en tiras", "Slice the chicken", 1.2], ["Pasta a la salsa", "Pasta into the sauce", 2.4], ["¡Mezcla bien!", "Toss it all!", 3.3]] },
-    { "dur": 4, "tag": "emplatar", "a": "AL", "b": "PLATO", "en": "Plate it up", "action": "plate_nest",
-      "check": [["Pasta en nido", "Twirl a pasta nest", 0.9], ["Pollo encima", "Chicken on top", 2.1], ["Perejil + parmesano", "Parsley + parmesan", 3.2]] }
+    {
+      "dur": 5,
+      "tag": "el pollo",
+      "a": "DORA EL",
+      "b": "POLLO",
+      "en": "Sear the chicken",
+      "action": "sear_chicken",
+      "sfx": "sizzle",
+      "check": [
+        [
+          "Sal y pimienta",
+          "Salt & pepper",
+          0.9
+        ],
+        [
+          "4–5 min por lado",
+          "4–5 min per side",
+          2.3
+        ],
+        [
+          "¡Dorado!",
+          "Golden brown!",
+          3.5
+        ]
+      ]
+    },
+    {
+      "dur": 4,
+      "tag": "la pasta",
+      "a": "HIERVE LA",
+      "b": "PASTA",
+      "en": "Boil the pasta",
+      "action": "boil_pasta",
+      "sfx": "bubble",
+      "check": [
+        [
+          "Agua con sal",
+          "Salted boiling water",
+          0.6
+        ],
+        [
+          "Fettuccine 10 min",
+          "Cook 10 minutes",
+          1.9
+        ],
+        [
+          "Guarda 1 taza de agua",
+          "Save 1 cup pasta water",
+          3.1
+        ]
+      ],
+      "secreto": {
+        "es": "Guarda el agua de la pasta",
+        "en": "Save the pasta water",
+        "at": 2.6
+      }
+    },
+    {
+      "dur": 6,
+      "tag": "la salsa",
+      "a": "LA SALSA",
+      "b": "ALFREDO",
+      "en": "The Alfredo sauce",
+      "action": "alfredo_sauce",
+      "sfx": "sizzle",
+      "check": [
+        [
+          "Mantequilla + ajo",
+          "Butter + garlic",
+          1.4
+        ],
+        [
+          "Crema",
+          "Heavy cream",
+          3.0
+        ],
+        [
+          "Parmesano",
+          "Parmesan — stir!",
+          4.6
+        ]
+      ]
+    },
+    {
+      "dur": 4,
+      "tag": "todo junto",
+      "a": "CORTA Y",
+      "b": "MEZCLA",
+      "en": "Slice & toss",
+      "action": "slice_toss",
+      "check": [
+        [
+          "Pollo en tiras",
+          "Slice the chicken",
+          1.2
+        ],
+        [
+          "Pasta a la salsa",
+          "Pasta into the sauce",
+          2.4
+        ],
+        [
+          "¡Mezcla bien!",
+          "Toss it all!",
+          3.3
+        ]
+      ]
+    },
+    {
+      "dur": 4,
+      "tag": "emplatar",
+      "a": "AL",
+      "b": "PLATO",
+      "en": "Plate it up",
+      "action": "plate_nest",
+      "check": [
+        [
+          "Pasta en nido",
+          "Twirl a pasta nest",
+          0.9
+        ],
+        [
+          "Pollo encima",
+          "Chicken on top",
+          2.1
+        ],
+        [
+          "Perejil + parmesano",
+          "Parsley + parmesan",
+          3.2
+        ]
+      ]
+    }
   ],
-  "taste": { "say": "¡PERFETTO!", "sub": "¡Delicioso! · Delicious!", "hold": "fork" }
+  "taste": {
+    "say": "¡PERFETTO!",
+    "sub": "¡Delicioso! · Delicious!",
+    "hold": "fork"
+  }
 }

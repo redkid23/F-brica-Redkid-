@@ -1,5 +1,7 @@
 # Reglas RedKid (para Claude Code)
 
+Lee también MENTE.md (cómo decidir) y ADN.md (originalidad).
+
 Sigue estas reglas cada vez que crees o cambies un video.
 
 ## Marca
@@ -11,7 +13,7 @@ Sigue estas reglas cada vez que crees o cambies un video.
 ## Estructura de cada video (la pone el motor solo)
 1. **Gancho (3,5 s)**: nombre de la receta + plato terminado + "N PASOS". Tiene que enganchar en el **primer segundo**.
 2. **Ingredientes (4,5 s)**: máximo **9**, cada uno con icono de `ICON` en `engine/scenes.js`.
-3. **Pasos**: entre **4 y 6**, de **4–6 s** cada uno, con **3 puntos** en la lista (`check`), cada uno con su segundo de aparición.
+3. **Pasos**: entre **4 y 6**, de **4–6 s** cada uno, con **3 puntos** en la comanda (`check`), cada uno con su segundo de aparición. Al menos un paso lleva `secreto` (sello SECRETO DE COCINA, texto ≤ 32 letras).
 4. **La prueba (3,5 s)**: frase corta del chef (`taste.say`, ≤ 14 letras) y qué sostiene (`taste.hold`: `fork` o `arepa`, o una nueva).
 5. **Final (2,5 s)**: "Sígueme para más recetas".
 - Duración total ideal: **35–45 s**.

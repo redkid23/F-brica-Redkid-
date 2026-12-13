@@ -26,7 +26,24 @@ node tools/render.js recipes/arepa-pepiada.json --preview   # hoja de fotogramas
 node tools/render.js recipes/arepa-pepiada.json             # video final -> out/arepa-pepiada.mp4
 ```
 
-## Hacer una receta NUEVA con Claude Code
+## 🤖 El equipo de agentes (tu "mejor versión")
+Abre esta carpeta en Claude Code y escribe:
+- **`/nuevo-video tacos al pastor`** → el equipo investiga, decide, dibuja, revisa y deja el video y la descripción listos.
+- **`/semana`** → planifica y produce 3 videos de la semana con su calendario.
+
+| Agente | Qué hace |
+|---|---|
+| `investigador` | Elige la receta y la investiga (versión auténtica, secreto de cocina, error de novato) |
+| `director` | Decide el gancho y el enfoque, y comprueba la originalidad con `ADN.md` |
+| `chef-guionista` | Escribe el archivo `recipes/<receta>.json` |
+| `animador` | Dibuja en el motor lo que falte (objetos, acciones, iconos) |
+| `revisor` | Control de calidad con `REGLAS.md`; aprueba o manda corregir |
+| `productor` | Descripción, hashtags, guion de voz, calendario y registro de resultados |
+
+Cómo piensan: `MENTE.md`. Qué nos hace originales: `ADN.md`. Ideas pendientes: `ideas/backlog.md`.
+Solo te preguntan si hay una duda de cocina real, si hay que gastar dinero o si hay que publicar.
+
+## Hacer una receta NUEVA a mano con Claude Code
 Abre esta carpeta en Claude Code y escribe, por ejemplo:
 > Lee REGLAS.md y haz el video de RedKid de **tacos al pastor**.
 
