@@ -30,3 +30,18 @@ tiene que tener al menos 3 de estos elementos**:
 - Copiar guiones, frases, personajes, colores o música de otros creadores.
 - Videos sobre "cómo hacer videos con IA" o "gana dinero con IA": RedKid es de **cocina**.
 - Marcas o logos de otros en los dibujos.
+
+## Formato 3D "La Orden" (desde dic-2026, motor en engine3d/)
+Formato propio, nada que ver con otros creadores:
+1. **Entra la orden**: la impresora térmica del pase escupe el ticket (ORDEN #, MESA, platos, notas).
+2. **¡Oído!**: RedKid (chef joven, bandana roja, chaqueta negra con vivos rojos, pecas, guantes negros) arranca el ticket, lo lee y lo cuelga en el riel.
+3. **POV**: las manos del espectador hacen la receta (mise en place con etiquetas ES/EN, adobo, picar).
+4. **Planos de cine**: sartén de cerca, error de novato en rojo, sello "SECRETO", emplatado cenital.
+5. **¡Servicio!**: plato al pase bajo las lámparas de calor, campana, ticket al pincho.
+6. **Cierre**: logo RedKid + "PRÓXIMA ORDEN #0X → ?" (cada video es la orden siguiente: serie).
+Siempre visibles: chip del ticket arriba a la izquierda y cronómetro de la orden arriba a la derecha.
+Letras: Unbounded (títulos), Archivo Black (subtítulos palabra a palabra), IBM Plex Mono (tickets/etiquetas).
+Sonido: lo-fi de cocina propio (tools/audio3d.py) + impresora, campana, chisporroteo, cuchillo.
+Producción: `python3 tools/voz3d.py engine3d/ordenes/X.json out/voz.wav out/tiempos.json` →
+`TIEMPOS=out/tiempos.json node engine3d/render3d.js "orden.html?o=X" --video 41 out/X-video.mp4` →
+`python3 tools/audio3d.py engine3d/ordenes/X.json out/voz.wav out/mezcla.wav` → unir con ffmpeg (loudnorm I=-16).

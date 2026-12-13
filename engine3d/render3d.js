@@ -6,6 +6,7 @@ const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURICom
 srv.listen(0, async () => {
   const port = srv.address().port, b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
+  if (process.env.TIEMPOS) await p.addInitScript(`window.TIEMPOS = ${fs.readFileSync(process.env.TIEMPOS, 'utf8')};`);
   p.on('pageerror', e => { console.error('ERR', e.message); process.exit(1); }); p.on('console', m => { if (m.type() === 'error') console.error('console:', m.text()); });
   await p.goto(`http://127.0.0.1:${port}/${page_}`); await p.waitForFunction(() => window.ready === true, null, { timeout: 120000 });
   await p.evaluate(async () => { await document.fonts.load('128px Anton'); await document.fonts.load('600 40px Inter'); });

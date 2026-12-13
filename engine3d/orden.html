@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>RedKid — Orden de cocina</title>
+<style>
+@font-face{font-family:Unbounded;font-weight:800;src:url(fonts/Unbounded.woff2)}
+@font-face{font-family:"IBM Plex Mono";font-weight:600;src:url(fonts/IBMPlexMono.woff2)}
+@font-face{font-family:"Archivo Black";src:url(fonts/ArchivoBlack.woff2)}
+html,body{margin:0;background:#000}canvas{display:block}#gl{display:none}</style>
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+</head><body>
+<canvas id="gl" width="1080" height="1920"></canvas>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { buildKitchen, ticketTexture, makeTicket, organicSlab, meatMat, pan, board, knife, bowl, plate, tortilla, pineSlice, chile, bits, softTex, add, rnd, COUNTER_Y, M, canvasTex } from './kitchen.js';
+import { buildChef, Arm, face, reach, setGrip } from './character.js';
+
+const ORDEN = await (await fetch('ordenes/' + (new URLSearchParams(location.search).get('o') || 'tacos-al-pastor') + '.json')).json();
+await Promise.all(['800 40px Unbounded', '600 40px "IBM Plex Mono"', '40px "Archivo Black"'].map(f => document.fonts.load(f)));
+
+const W = 1080, H = 1920;
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, p) => a + (b - a) * p;
+const prog = (t, a, b) => clamp((t - a) / (b - a)), ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const easeOut = p => 1 - Math.pow(1 - p, 3);
+const easeBack = p => { if (p <= 0) return 0; if (p >= 1) return 1; const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+const V = (x, y, z) => new THREE.Vector3(x, y, z), vl = (a, b, p) => a.clone().lerp(b, p);
+
+const glc = document.getElementById('gl'), out = document.getElementById('out'), o2 = out.getContext('2d');
+const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H, false); renderer.setPixelRatio(1);
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0; renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#0f1013');
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.5;
+const camera = new THREE.PerspectiveCamera(35, W / H, 0.02, 50); scene.add(camera);
+
+// luces: luz fría de cocina moderna + acentos cálidos
+scene.add(new THREE.HemisphereLight('#dfe8ff', '#3a3430', .55));
+const key = new THREE.DirectionalLight('#fff4e6', 2.2); key.position.set(1.6, 3.4, 2.2); key.target.position.set(0, 1, 0);
+key.castShadow = true; key.shadow.mapSize.set(2048, 2048); Object.assign(key.shadow.camera, { left: -2, right: 2, top: 2, bottom: -1, near: .5, far: 8 }); key.shadow.bias = -.0004; key.shadow.radius = 4;
+scene.add(key, key.target);
+const rim = new THREE.DirectionalLight('#9fc4ff', 1.1); rim.position.set(-2, 2.5, -2.5); scene.add(rim);
+for (const x of [-1.2, 0, 1.2]) { const p = new THREE.PointLight('#ffd9a8', 1.1, 2.6, 1.6); p.position.set(x, 2.15, -.1); scene.add(p); }
+// bokeh del comedor detrás de la cámara POV
+for (let i = 0; i < 18; i++) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: rnd(i) > .5 ? '#ffb56b' : '#ffd9a0', transparent: true, opacity: .35, depthWrite: false }));
+  s.position.set((rnd(i + 1) - .5) * 6, 1.2 + rnd(i + 2) * 1.6, 3 + rnd(i + 3) * 2); s.scale.setScalar(.15 + rnd(i + 4) * .25); scene.add(s); }
+
+const K = buildKitchen(scene);
+const C = buildChef(scene);
+const CHEF_A = V(0, 0, -.66);
+
+// ---------- ticket ----------
+const tTex = ticketTexture(ORDEN.orden);
+const tPrintTex = tTex.clone(); tPrintTex.needsUpdate = true;
+const tPrintGeo = new THREE.PlaneGeometry(.11, .19); tPrintGeo.translate(0, .095, 0);
+const tPrint = new THREE.Mesh(tPrintGeo, new THREE.MeshStandardMaterial({ map: tPrintTex, roughness: .9, side: THREE.DoubleSide })); scene.add(tPrint);
+const ticket = makeTicket(tTex); scene.add(ticket);
+const RAIL = V(.5, K.railY + .01, K.railZ + .012);
+
+// ---------- utensilios y comida ----------
+const BOARD = V(-.38, COUNTER_Y, .12);
+const brd = board(scene); brd.position.copy(BOARD);
+const PAN = V(K.burnerPos.x, COUNTER_Y + .072, K.burnerPos.z);
+const pn = pan(scene); pn.position.copy(PAN); pn.rotation.y = 2.3;
+const kn = knife(scene);
+const BWL = V(-.44, COUNTER_Y, .43); const bw = bowl(scene, '#8e1f10'); bw.g.position.copy(BWL); bw.g.scale.setScalar(.72);
+const chiles = new THREE.Group(); scene.add(chiles); for (let i = 0; i < 4; i++) { const c = chile(chiles, i); c.position.set((i % 2) * .05, .016, i * .035); }
+chiles.position.set(-.64, COUNTER_Y, .34);
+const pines = [0, 1].map(i => { const p = pineSlice(scene); return p; });
+const torts = new THREE.Group(); scene.add(torts); for (let i = 0; i < 6; i++) { const t = tortilla(torts); t.position.y = .002 + i * .0045; t.rotation.y = i; }
+torts.position.set(-.13, COUNTER_Y, .44);
+// carne: 3 filetes crudos (mise en place / adobo), 6 en la sartén (error), 2 bien hechos
+const raw = [0, 1, 2].map(i => { const m = new THREE.Mesh(organicSlab(.12, .016, .075, i * 3.1), meatMat()); m.castShadow = m.receiveShadow = true; scene.add(m); return m; });
+const crowd = [0, 1, 2, 3, 4, 5].map(i => { const m = new THREE.Mesh(organicSlab(.11, .014, .07, i * 5.3 + 1), meatMat()); m.castShadow = true; scene.add(m); return m; });
+const good = [0, 1].map(i => { const m = new THREE.Mesh(organicSlab(.12, .015, .075, i * 2.2 + 7), meatMat()); m.castShadow = true; scene.add(m); return m; });
+const chopped = bits(scene, 70, '#7a2c12', .016, .2, 3); const panBits = bits(scene, 70, '#7a2c12', .016, .22, 11);
+chopped.children.forEach(b => b.material = b.material); panBits.children.forEach(b => b.position.y = rnd(b.position.x * 99) * .008);
+// emplatado
+const PLATE = V(-.3, COUNTER_Y, .16);
+const pl = plate(scene); pl.position.copy(PLATE);
+const pTorts = [0, 1, 2].map(i => { const a = i / 3 * Math.PI * 2 + .5; const t = tortilla(pl); t.position.set(Math.cos(a) * .07, .014 + i * .002, Math.sin(a) * .07); return t; });
+const tops = pTorts.map((t, i) => ({
+  meat: bits(pl, 16, '#80301a', .014, .075, i * 31), pine: bits(pl, 6, '#f0b83a', .012, .06, i * 17 + 5),
+  onion: bits(pl, 8, '#f6f3ea', .008, .065, i * 13 + 9), cil: bits(pl, 12, '#3f9a3a', .006, .07, i * 7 + 2) }));
+tops.forEach((tp, i) => { const a = i / 3 * Math.PI * 2 + .5; Object.values(tp).forEach((g, k) => { g.position.set(Math.cos(a) * .07, .022 + k * .006 + i * .002, Math.sin(a) * .07); }); });
+const limes = [0, 1].map(i => { const l = add(new THREE.SphereGeometry(.024, 20, 12, 0, Math.PI), new THREE.MeshPhysicalMaterial({ color: '#7cc142', roughness: .3, clearcoat: .7 }), 0, 0, 0, pl); l.rotation.set(-Math.PI / 2, 0, i * 1.2); l.scale.setScalar(.7); return l; });
+// vapor y chispas
+const mkSprite = (c, o) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: softTex, color: c, transparent: true, opacity: o, depthWrite: false, blending: c === '#ffffff' ? THREE.NormalBlending : THREE.AdditiveBlending })); scene.add(s); return s; };
+const steam = Array.from({ length: 14 }, () => mkSprite('#ffffff', .2));
+const sparks = Array.from({ length: 24 }, () => mkSprite('#ffb347', 1));
+// brazos POV (las manos del espectador)
+const povL = new Arm(scene, 1), povR = new Arm(scene, -1);
+
+// ---------- planos (timeline) ----------
+const SH = [
+  ['print', 0, 3.8], ['take', 3.8, 8.6], ['mise', 8.6, 13], ['adobo', 13, 17.5], ['error', 17.5, 20.3], ['plancha', 20.3, 24],
+  ['pica', 24, 26.6], ['redora', 26.6, 29], ['plato', 29, 33.5], ['servicio', 33.5, 37.5], ['fin', 37.5, 41.2]];
+const shotAt = t => SH.find(s => t < s[2]) || SH[SH.length - 1];
+const TIEMPOS = window.TIEMPOS || null;   // duraciones reales de la voz (las inyecta el render)
+
+function setCam(p, l, fov = 35, up = V(0, 1, 0)) { camera.position.copy(p); camera.up.copy(up); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(l); camera.updateMatrixWorld(); }
+const camPt = (x, y, z) => camera.localToWorld(V(x, y, z));
+function pov(on) { povL.visible = povR.visible = on; }
+function povArms(tl, tr, gl = .25, gr = .25, aimL = V(0, -.7, 1), aimR = V(0, -.7, 1), rollL = 0, rollR = 0) {
+  povL.solve(camPt(-.24, -.5, .02), tl, V(1, -1, .2), aimL, gl, rollL); povR.solve(camPt(.24, -.5, .02), tr, V(-1, -1, .2), aimR, gr, rollR);
+}
+const MEAT_RAW = new THREE.Color('#f0a090'), MEAT_ADOBO = new THREE.Color('#b8281a'), MEAT_SEAR = new THREE.Color('#6e2410'), MEAT_GRAY = new THREE.Color('#9a8a82');
+
+window.render = function (t) {
+  const [name, s0, s1] = shotAt(t), u = t - s0, D = s1 - s0, k = u / D;
+  // ---- estado por defecto ----
+  C.root.visible = true; C.root.position.copy(CHEF_A); C.root.rotation.set(0, 0, 0); C.head.rotation.set(0, 0, 0); pov(false);
+  tPrint.visible = false; ticket.visible = false; kn.visible = false;
+  raw.forEach(m => m.visible = false); crowd.forEach(m => m.visible = false); good.forEach(m => m.visible = false); pines.forEach(p => p.visible = false);
+  chopped.visible = panBits.visible = false; pl.visible = false; brd.visible = true; chiles.visible = torts.visible = bw.g.visible = false;
+  steam.forEach(s => s.visible = false); sparks.forEach(s => s.visible = false);
+  K.flames.forEach((f, i) => f.scale.set(1, .8 + .35 * Math.sin(t * 25 + i * 1.7), 1)); K.fireLight.intensity = .5 + .1 * Math.sin(t * 30);
+  K.bellButton.position.y = .065;
+  // chef idle: respira, parpadea, sonríe
+  const blink = (t % 3.7) < .12 ? 1 : 0; let talk = 0; let look = [0, 0];
+  const restL = V(.25, COUNTER_Y + .1, -.38), restR = V(-.35, COUNTER_Y + .1, -.35);
+  let tgL = restL.clone(), tgR = restR.clone(), gL = .5, gR = .5, aimL = V(.1, -.8, 1), aimR = V(-.1, -.8, 1);
+  // voz → boca
+  for (const [i, l] of ORDEN.voz.entries()) { const d = TIEMPOS ? TIEMPOS[i] : l.texto.split(' ').length * .36; if (t > l.t && t < l.t + d) talk = .25 + .55 * Math.abs(Math.sin(t * 13 + i)) * (Math.sin(t * 3.1) > -.6 ? 1 : .3); }
+  // ticket: posición de impresión
+  const fPrint = clamp(prog(t, .6, 3.2));
+  tPrintTex.repeat.set(1, Math.max(.001, fPrint)); tPrintTex.offset.set(0, 1 - fPrint);
+  tPrint.scale.set(1, Math.max(.001, fPrint), 1); tPrint.position.copy(K.slot); tPrint.rotation.set(-.12 - fPrint * .1, 0, 0);
+
+  if (name === 'print') {
+    tPrint.visible = true;
+    setCam(V(lerp(.62, .52, ease(k)), lerp(1.64, 1.6, k), lerp(.72, .5, ease(k))), V(.43, 1.62, -.16), 32);
+    C.head.rotation.y = .5;
+  }
+  if (name === 'take') {
+    const grab = 1.1, tear = 1.15, read = 1.8, clip = 3.6;
+    const top = K.slot.clone().add(V(0, .185, -.02));
+    const hold = V(.24, 1.6, -.34);
+    if (u < grab) { tPrint.visible = true; tgL = vl(restL, top, ease(prog(u, .3, grab))); gL = lerp(.4, .15, prog(u, .3, grab)); aimL = V(0, .2, 1); }
+    else if (u < read) { tgL = vl(top, hold, ease(prog(u, tear, read))); gL = .75; aimL = V(-.2, .4, 1); }
+    else if (u < clip) { tgL = vl(hold, RAIL.clone().add(V(0, .015, .015)), ease(prog(u, 2.9, clip))); gL = .75; aimL = V(0, .2, 1); }
+    else { tgL = vl(RAIL.clone().add(V(0, .015, .015)), restL, ease(prog(u, clip + .2, D))); gL = lerp(.15, .5, prog(u, clip + .2, D)); }
+    if (u >= tear && u < clip) { ticket.visible = true; C.root.updateMatrixWorld(); }
+    if (u >= clip) { ticket.visible = true; ticket.position.copy(RAIL); ticket.rotation.set(0, 0, Math.sin((u - clip) * 9) * .06 * (1 - prog(u, clip, clip + 1))); }
+    C.head.rotation.set(lerp(-.1, .05, prog(u, read, 2.2)), lerp(.45, .1, prog(u, read - .4, read)), 0); look = [u < read ? 1 : 0, u < read ? .6 : 0];
+    if (u > 1.8 && u < 3) C.head.rotation.x += Math.sin((u - 1.8) * 9) * .06;
+    tgR = V(-.3, COUNTER_Y + .12, -.33);
+    setCam(V(lerp(.5, .36, ease(k)), lerp(1.5, 1.56, k), lerp(2.5, 2.15, ease(k))), V(.2, 1.42, -.45), 33);
+  }
+  // ---- POV ----
+  const showMise = (tt) => { brd.visible = true; chiles.visible = torts.visible = bw.g.visible = true; }
+  if (name === 'mise') {
+    C.root.visible = false; pov(true); showMise();
+    setCam(V(-.38, lerp(1.66, 1.62, k), lerp(-.36, -.32, k)), V(-.38, .92, .2), 62);
+    const pop = (a) => easeBack(prog(u, a, a + .35)), drop = a => (1 - easeOut(prog(u, a, a + .35))) * .12;
+    raw.forEach((m, i) => { m.visible = u > .3; m.material.color.copy(MEAT_RAW); m.position.set(BOARD.x - .12 + i * .12, BOARD.y + .038 + drop(.3 + i * .08), BOARD.z + .02); m.rotation.set(0, .2 - i * .15, 0); });
+    chiles.scale.setScalar(Math.max(.001, pop(1.1))); bw.g.scale.setScalar(Math.max(.001, pop(1.7)));
+    pines.forEach((p, i) => { p.visible = u > 2.3; p.position.set(-.26 + i * .02, COUNTER_Y + .008 + i * .013 + drop(2.3 + i * .1), .35 + i * .01); p.scale.setScalar(1); p.rotation.set(0, i, 0); });
+    torts.scale.setScalar(Math.max(.001, pop(2.9)));
+    const stops = [[.3, V(-.4, 1.0, .13)], [1.1, V(-.62, .98, .32)], [1.7, V(-.46, 1.04, .38)], [2.3, V(-.28, .99, .33)], [2.9, V(-.15, .99, .4)], [3.6, V(-.5, 1.05, -.05)]];
+    let p = stops[0][1]; for (let i = 0; i < stops.length - 1; i++) if (u > stops[i][0]) p = vl(stops[i][1], stops[i + 1][1], ease(prog(u, stops[i][0] + .25, stops[i + 1][0])));
+    povArms(V(-.16, .97, .0), p, .3, .35);
+  }
+  if (name === 'adobo') {
+    C.root.visible = false; pov(true); brd.visible = true; bw.g.visible = true;
+    setCam(V(-.35, lerp(1.5, 1.45, k), lerp(-.3, -.27, k)), V(-.35, .93, .12), 55);
+    raw.forEach((m, i) => { m.visible = true; const c = ease(prog(u, .5 + i * .9, 1.3 + i * .9)); m.material.color.copy(MEAT_RAW).lerp(MEAT_ADOBO, c);
+      m.position.set(BOARD.x - .12 + i * .12, BOARD.y + .038, BOARD.z + .02); m.rotation.set(0, .2 - i * .15, 0); });
+    bw.g.position.set(-.12, COUNTER_Y, .3);
+    const i = Math.min(2, Math.floor(clamp((u - .3) / .9, 0, 2.99))); const ph = ((u - .3) / .9) % 1;
+    const over = V(BOARD.x - .12 + i * .12, BOARD.y + .06 + Math.abs(Math.sin(ph * Math.PI * 2)) * .03, BOARD.z + .02 + Math.sin(ph * Math.PI * 4) * .025);
+    const tr = u < .3 ? vl(V(-.12, 1.02, .3), over, prog(u, 0, .3)) : u < 3.0 ? over : vl(over, V(-.15, 1.05, -.1), ease(prog(u, 3.0, 3.5)));
+    povArms(V(-.1, .97, .05), tr, .3, .55, V(0, -.8, 1), V(0, -1, .5));
+  }
+  // ---- sartén ----
+  if (name === 'error' || name === 'plancha' || name === 'redora') {
+    C.root.visible = false; brd.visible = false;
+    const isErr = name === 'error';
+    if (name === 'redora') setCam(V(PAN.x + lerp(-.4, -.3, k), lerp(1.26, 1.3, k), PAN.z + .62), V(PAN.x, PAN.y + .02, PAN.z), 30);
+    else setCam(V(PAN.x + lerp(.5, .42, k), lerp(1.36, 1.3, k), PAN.z + lerp(.72, .62, k)), V(PAN.x, PAN.y + .01, PAN.z), 30);
+    if (isErr) {
+      crowd.forEach((m, i) => { m.visible = true; m.position.set(PAN.x + ((i % 3) - 1) * .085, PAN.y + .02 + (i > 2 ? .006 : 0), PAN.z + (i > 2 ? .05 : -.04)); m.rotation.set(0, i * .7, (rnd(i) - .5) * .2);
+        m.material.color.copy(MEAT_ADOBO).lerp(MEAT_GRAY, .4 + ease(prog(u, 0, 2)) * .5); });
+      steam.forEach((s, i) => { s.visible = true; const ph = (t * .5 + i / steam.length) % 1; s.position.set(PAN.x + Math.sin(i * 3.1 + t) * .1, PAN.y + .03 + ph * .35, PAN.z + Math.cos(i * 2.3) * .08); s.scale.setScalar(.08 + ph * .22); s.material.opacity = Math.sin(Math.PI * ph) * .3; });
+    } else if (name === 'plancha') {
+      good.forEach((m, i) => { m.visible = true; const fl = prog(u, 1.2 + i * .35, 1.7 + i * .35);
+        m.position.set(PAN.x - .06 + i * .12, PAN.y + .02 + Math.sin(Math.PI * fl) * .1, PAN.z + (i ? .02 : -.03)); m.rotation.set(Math.PI * ease(fl), i * .5, 0);
+        m.material.color.copy(MEAT_ADOBO).lerp(MEAT_SEAR, fl > .5 ? .75 : prog(u, 0, 1.2) * .35); });
+      pines.forEach((p, i) => { const q = prog(u, 2.4 + i * .2, 2.8 + i * .2); p.visible = q > 0; p.position.set(PAN.x + (i ? .02 : -.05), PAN.y + .02 + (1 - easeBack(q)) * .2, PAN.z + .1); p.scale.setScalar(.9); p.rotation.set(0, i, 0);
+        p.userData.mat.color.set('#f3c440').lerp(new THREE.Color('#c98a26'), prog(u, 2.8, 3.7) * .6); });
+      sparks.forEach((s, i) => { s.visible = true; const ph = (t * 1.6 + rnd(i)) % 1; s.position.set(PAN.x + (rnd(i + 3) - .5) * .24, PAN.y + .02 + ph * .09 * (1 + rnd(i)), PAN.z + (rnd(i + 5) - .5) * .2); s.scale.setScalar(.012); s.material.opacity = 1 - ph; });
+      steam.forEach((s, i) => { if (i > 5) return; s.visible = true; const ph = (t * .45 + i / 6) % 1; s.position.set(PAN.x + Math.sin(i * 3.1) * .08, PAN.y + .03 + ph * .3, PAN.z); s.scale.setScalar(.06 + ph * .18); s.material.opacity = Math.sin(Math.PI * ph) * .14; });
+    } else {
+      panBits.visible = true; panBits.position.set(PAN.x, PAN.y + .018, PAN.z); panBits.rotation.y = u * .3;
+      panBits.children.forEach((b, i) => { const hop = Math.max(0, Math.sin(u * 7 + i)) * .02 * (1 - prog(u, 1.5, 2.4)); b.position.y = hop; b.material.color.set('#8c3418').lerp(new THREE.Color('#4a1a08'), prog(u, 0, 2.2)); });
+      sparks.forEach((s, i) => { s.visible = true; const ph = (t * 2 + rnd(i)) % 1; s.position.set(PAN.x + (rnd(i + 3) - .5) * .26, PAN.y + .02 + ph * .12 * (1 + rnd(i)), PAN.z + (rnd(i + 5) - .5) * .22); s.scale.setScalar(.014); s.material.opacity = 1 - ph; });
+    }
+  }
+  if (name === 'pica') {
+    C.root.visible = false; pov(true);
+    setCam(V(-.37, 1.45, -.27), V(-.37, .93, .12), lerp(55, 50, k));
+    const cut = prog(u, .2, 2.2);
+    good.forEach((m, i) => { m.visible = cut < .5 + i * .5; m.material.color.copy(MEAT_SEAR); m.position.set(BOARD.x - .03 + i * .1, BOARD.y + .038, BOARD.z + .03); m.rotation.set(0, Math.PI / 2 + .2, 0); m.scale.set(1, 1, 1 - cut * .8); });
+    chopped.visible = true; chopped.position.set(BOARD.x - .08, BOARD.y + .036, BOARD.z + .03);
+    chopped.children.forEach((b, i) => { b.visible = i < cut * 70; b.material.color.set('#7a2c12'); });
+    const chop = Math.abs(Math.sin(u * 14)) * (u < 2.3 ? 1 : 0);
+    const kp = V(BOARD.x - .02 + Math.sin(u * 3) * .03, BOARD.y + .035 + chop * .06, BOARD.z + .04);
+    kn.visible = true; kn.position.copy(kp); kn.rotation.set(0, .25, chop * .25);
+    povArms(V(BOARD.x + .14, BOARD.y + .06, BOARD.z + .02), kp.clone().add(V(-.11, .045, -.03)), .55, .9, V(.3, -.9, 1), V(1, -.3, .1), 0, 1.5);
+  }
+  if (name === 'plato') {
+    C.root.visible = false; brd.visible = false; pl.visible = true;
+    const r = .35 + k * .5; setCam(V(PLATE.x + Math.sin(r) * .02, lerp(1.9, 1.78, ease(k)), PLATE.z + Math.cos(r) * .02 + .001), PLATE.clone().add(V(0, .02, 0)), 38, V(Math.sin(r), 0, -Math.cos(r)));
+    const fall = (g, a) => { const q = prog(u, a, a + .35); g.visible = q > 0; g.children.forEach((b, i) => b.position.y = (1 - easeOut(clamp(q * 1.4 - rnd(i) * .4))) * .15); };
+    pTorts.forEach((tt, i) => { const q = prog(u, .1 + i * .15, .4 + i * .15); tt.visible = q > 0; tt.position.y = .014 + i * .002 + (1 - easeOut(q)) * .1; });
+    tops.forEach((tp, i) => { fall(tp.meat, .8 + i * .3); fall(tp.pine, 1.9 + i * .15); fall(tp.onion, 2.5 + i * .15); fall(tp.cil, 3.0 + i * .15); });
+    limes.forEach((l, i) => { const q = easeBack(prog(u, 3.5 + i * .12, 3.8 + i * .12)); l.visible = q > 0; l.scale.setScalar(Math.max(.001, q * .7)); l.position.set(i ? .11 : -.02, .02, i ? -.06 : -.12); });
+  }
+  if (name === 'servicio' || name === 'fin') {
+    pl.visible = true; brd.visible = false; ticket.visible = true;
+    pTorts.forEach(tt => tt.visible = true); tops.forEach(tp => Object.values(tp).forEach(g => { g.visible = true; g.children.forEach(b => b.position.y = 0); }));
+    limes.forEach((l, i) => { l.visible = true; l.scale.setScalar(.7); });
+    const onPass = V(K.pass.x - .02, K.pass.y + .015, K.pass.z + .02);
+    if (name === 'servicio') {
+      C.root.position.set(.7, 0, -.68);
+      const slide = ease(prog(u, 0, .8)); pl.position.copy(vl(V(.32, K.pass.y + .015, K.pass.z + .03), onPass, slide));
+      tgR = slide < 1 ? pl.position.clone().add(V(-.15, .04, .02)) : vl(pl.position.clone().add(V(-.15, .04, .02)), V(.45, 1.5, -.45), prog(u, .8, 1.2));
+      aimR = V(1, -.3, .3); gR = .4;
+      const bellTop = K.bell.position.clone().add(V(0, .095, 0)), hit = prog(u, 1.0, 1.25), up = prog(u, 1.25, 1.5);
+      tgL = u < 1.25 ? vl(V(.9, 1.5, -.42), bellTop.clone().add(V(0, .02, 0)), ease(hit)) : vl(bellTop.clone().add(V(0, .02, 0)), V(.95, 1.55, -.4), ease(up));
+      if (u > 1.5) { const q = ease(prog(u, 2.2, 3.1)); const from = RAIL, to = K.spike; tgL = vl(vl(V(.95, 1.55, -.4), RAIL.clone().add(V(0, .015, .02)), ease(prog(u, 1.6, 2.2))), to.clone().add(V(0, .03, 0)), q); }
+      aimL = V(0, -1, .3); gL = u < 1.5 ? .7 : .2;
+      if (u > 1.22 && u < 1.32) K.bellButton.position.y = .055;
+      // ticket: riel → pincho
+      if (u < 2.2) { ticket.position.copy(RAIL); ticket.rotation.set(0, 0, 0); }
+      else { const q = ease(prog(u, 2.2, 3.1)); ticket.position.copy(vl(RAIL, K.spike.clone().add(V(0, -.05 + .05, .095)), q)); ticket.rotation.set(-Math.PI / 2 * q, 0, q * .3); }
+      if (u > 3.1) { ticket.position.copy(K.spike).add(V(0, -.0, .095)); ticket.rotation.set(-Math.PI / 2, 0, .3); }
+      C.head.rotation.set(.1, lerp(-.2, .1, prog(u, 1.4, 2.0)), 0);
+      setCam(V(lerp(.84, .78, k), lerp(1.62, 1.64, k), lerp(1.9, 1.7, ease(k))), V(K.pass.x - .02, 1.56, -.3), 34);
+      // lámparas de calor
+      K.heat.intensity = 4 + prog(u, 0, .8) * 4;
+    } else {
+      C.root.position.copy(CHEF_A); pl.position.copy(onPass);
+      ticket.position.copy(K.spike).add(V(0, 0, .095)); ticket.rotation.set(-Math.PI / 2, 0, .3);
+      const w = Math.sin(u * 10) * .12;
+      tgR = V(-.42, 1.82 + w * .2, -.5); aimR = V(-.2 + w, 1, .2); gR = .05; look = [0, 0];
+      C.head.rotation.set(0, Math.sin(u * 1.5) * .08, w * .15);
+      setCam(V(lerp(.1, .2, k), lerp(1.55, 1.62, k), lerp(2.6, 2.4, ease(k))), V(.15, 1.5, -.5), 40);
+    }
+  }
+  // brazos del chef
+  if (C.root.visible) {
+    reach(C, C.armL, tgL, V(1, -1, -.3), aimL, gL, 0); reach(C, C.armR, tgR, V(-1, -1, -.3), aimR, gR, 0);
+    if (ticket.visible && name === 'take' && u >= 1.15 && u < 3.6) { const hp = C.armL.hand.getWorldPosition(V(0, 0, 0)); ticket.position.copy(hp).add(V(0, .03, .03)); ticket.rotation.set(-.1, -.15, .05); }
+    if (name === 'servicio' && u > 2.2 && u < 3.1) { const hp = C.armL.hand.getWorldPosition(V(0, 0, 0)); ticket.position.copy(hp).add(V(0, -.02, .02)); }
+  }
+  face(C, { talk, smile: 1, blink, look, brows: talk > .4 ? .6 : 0 });
+  C.root.position.y += Math.sin(t * 2.4) * .004;
+
+  renderer.render(scene, camera);
+  overlay(t, name, u, D);
+};
+
+// ---------- capa 2D: letras y gráficos propios ----------
+const RED = '#e0312b', INK = '#141414', PAPER = '#fbfaf5', YEL = '#ffd23f';
+function paper(x, y, w, h, zig = true) {
+  o2.save(); o2.shadowColor = 'rgba(0,0,0,.35)'; o2.shadowBlur = 24; o2.shadowOffsetY = 8; o2.fillStyle = PAPER; o2.beginPath(); o2.moveTo(x, y); o2.lineTo(x + w, y); o2.lineTo(x + w, y + h);
+  if (zig) for (let i = 0, n = Math.round(w / 22); i <= n; i++) o2.lineTo(x + w - i * w / n, y + h + (i % 2 ? 10 : 0)); else o2.lineTo(x, y + h);
+  o2.closePath(); o2.fill(); o2.restore();
+}
+function txt(s, x, y, font, color, align = 'left', stroke = 0) { o2.font = font; o2.textAlign = align; o2.textBaseline = 'alphabetic'; if (stroke) { o2.lineJoin = 'round'; o2.lineWidth = stroke; o2.strokeStyle = 'rgba(0,0,0,.85)'; o2.strokeText(s, x, y); } o2.fillStyle = color; o2.fillText(s, x, y); }
+const stepOf = { adobo: ['01', 'ADOBO', 'MARINATE'], error: ['02', 'A LA PLANCHA', 'SEAR'], plancha: ['02', 'A LA PLANCHA', 'SEAR'], pica: ['03', 'PICA Y REDORA', 'CHOP & SEAR'], redora: ['03', 'PICA Y REDORA', 'CHOP & SEAR'], plato: ['04', 'EMPLATA', 'PLATE IT'] };
+function overlay(t, name, u, D) {
+  o2.drawImage(glc, 0, 0);
+  // viñeta y grano suaves
+  const vg = o2.createRadialGradient(W / 2, H * .48, H * .28, W / 2, H * .5, H * .78); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)'); o2.fillStyle = vg; o2.fillRect(0, 0, W, H);
+  const fin = name === 'fin';
+  // chip de la orden + cronómetro de la orden (siempre arriba, como en el pase)
+  if (t > 3.9 && !fin) {
+    const a = ease(prog(t, 3.9, 4.3)); o2.save(); o2.globalAlpha = a; o2.translate(0, (1 - a) * -40);
+    paper(60, 210, 330, 92); o2.fillStyle = RED; o2.fillRect(60, 210, 10, 92);
+    txt(`ORDEN #${ORDEN.orden.num}`, 92, 250, '600 30px "IBM Plex Mono"', INK); txt(`MESA ${ORDEN.orden.mesa} · 3x PASTOR`, 92, 286, '600 22px "IBM Plex Mono"', '#555');
+    const secs = Math.floor((t - 3.9) * 18); const mm = String(Math.floor(secs / 60)).padStart(2, '0'), ss = String(secs % 60).padStart(2, '0');
+    o2.fillStyle = 'rgba(15,15,18,.78)'; o2.beginPath(); o2.roundRect(W - 300, 214, 240, 84, 42); o2.fill();
+    o2.fillStyle = (t % 1) < .6 ? RED : '#5a1512'; o2.beginPath(); o2.arc(W - 252, 256, 12, 0, 7); o2.fill();
+    txt(`${mm}:${ss}`, W - 222, 272, '600 46px "IBM Plex Mono"', '#fff'); o2.restore();
+  }
+  if (name === 'print') {
+    const a = ease(prog(u, .2, .7)); o2.save(); o2.globalAlpha = a;
+    o2.fillStyle = RED; o2.beginPath(); o2.roundRect(W / 2 - 210, 260, 420, 76, 38); o2.fill();
+    txt('● NUEVA ORDEN', W / 2, 312, '800 36px Unbounded', '#fff', 'center'); o2.restore();
+    txt('NEW ORDER', W / 2, 380, '600 30px "IBM Plex Mono"', 'rgba(255,255,255,' + a * .8 + ')', 'center');
+  }
+  if (name === 'take' && u > 1.7) {
+    const a = easeBack(prog(u, 1.7, 2.1)); o2.save(); o2.translate(W / 2, 1120); o2.scale(a, a);
+    txt('¡OÍDO!', 0, 0, '800 150px Unbounded', '#fff', 'center', 16); o2.restore();
+    const b = ease(prog(u, 2.2, 2.6)); o2.save(); o2.globalAlpha = b; o2.translate(0, (1 - b) * 30);
+    txt('3x', W / 2 - 370, 1260, '800 74px Unbounded', RED, 'left', 10); txt(ORDEN.titulo.split(' ').slice(0, 1).join(' '), W / 2 - 230, 1260, '800 74px Unbounded', '#fff', 'left', 10);
+    txt(ORDEN.titulo.split(' ').slice(1).join(' '), W / 2, 1350, '800 74px Unbounded', '#fff', 'center', 10); o2.restore();
+  }
+  // etiquetas de ingredientes (proyectadas desde 3D)
+  if (name === 'mise') {
+    const L = [[.4, V(-.38, .98, .14), 'ESPALDILLA', 'pork shoulder'], [1.2, V(-.62, .96, .36), 'CHILE GUAJILLO', 'dried chiles'], [1.8, V(-.44, 1.0, .43), 'ACHIOTE', 'annatto paste'], [2.4, V(-.26, .96, .35), 'PIÑA', 'pineapple'], [3.0, V(-.13, .96, .44), 'TORTILLAS', 'corn tortillas']];
+    L.forEach(([a, p, es, en], i) => { const q = easeBack(prog(u, a, a + .35)); if (q <= 0) return; const s = p.clone().project(camera); const x = (s.x + 1) / 2 * W, y = (1 - s.y) / 2 * H;
+      const lx = clamp(x + (i % 2 ? -40 : 40), 200, W - 200), ly = y - 150 - (i % 2) * 40;
+      o2.strokeStyle = '#fff'; o2.lineWidth = 4; o2.beginPath(); o2.moveTo(x, y); o2.lineTo(lx, ly + 40); o2.stroke(); o2.fillStyle = '#fff'; o2.beginPath(); o2.arc(x, y, 9, 0, 7); o2.fill();
+      o2.save(); o2.translate(lx, ly); o2.scale(q, q); o2.rotate((i % 2 ? 1 : -1) * .03); const w = Math.max(es.length * 27, en.length * 15) + 50; paper(-w / 2, -50, w, 96, false); o2.fillStyle = RED; o2.fillRect(-w / 2, -50, w, 8);
+      txt(es, 0, -2, '40px "Archivo Black"', INK, 'center'); txt(en, 0, 32, '600 24px "IBM Plex Mono"', '#666', 'center'); o2.restore(); });
+  }
+  // paso actual
+  const st = stepOf[name]; if (st) {
+    const first = SH.find(s => stepOf[s[0]] && stepOf[s[0]][0] === st[0]); const a = ease(prog(t, first[1], first[1] + .35));
+    o2.save(); o2.globalAlpha = a; o2.translate((1 - a) * -60, 0);
+    o2.fillStyle = 'rgba(15,15,18,.82)'; o2.beginPath(); o2.roundRect(60, 340, 140, 140, 22); o2.fill();
+    txt('PASO', 130, 384, '600 24px "IBM Plex Mono"', '#bbb', 'center'); txt(st[0], 130, 452, '800 60px Unbounded', '#fff', 'center');
+    txt(st[1], 224, 412, '800 50px Unbounded', '#fff', 'left', 10); txt(st[2], 226, 458, '600 28px "IBM Plex Mono"', YEL, 'left', 6); o2.restore();
+  }
+  if (name === 'adobo' && u > 3.0) { const q = easeBack(prog(u, 3.0, 3.35)); o2.save(); o2.translate(W - 250, 760); o2.scale(q, q); o2.rotate(.06);
+    paper(-170, -70, 340, 140, false); txt('NEVERA', 0, -10, '40px "Archivo Black"', INK, 'center'); txt('2 h · fridge', 0, 40, '600 30px "IBM Plex Mono"', RED, 'center'); o2.restore(); }
+  if (name === 'error') {
+    const a = easeBack(prog(u, .3, .65)); o2.save(); o2.translate(W / 2, 760); o2.scale(a, a); o2.rotate(-.04);
+    o2.fillStyle = RED; o2.beginPath(); o2.roundRect(-400, -120, 800, 250, 26); o2.fill();
+    txt('✕ ERROR DE NOVATO', 0, -40, '800 50px Unbounded', '#fff', 'center'); txt('Sartén llena = carne gris', 0, 30, '44px "Archivo Black"', '#fff', 'center');
+    txt('crowded pan = gray meat', 0, 88, '600 30px "IBM Plex Mono"', '#ffd9d6', 'center'); o2.restore();
+  }
+  if (name === 'plancha' && u < 1.6) { const a = easeBack(prog(u, .1, .45)) * (1 - prog(u, 1.3, 1.6)); o2.save(); o2.translate(W / 2, 760); o2.scale(a, a);
+    o2.fillStyle = '#1f9d55'; o2.beginPath(); o2.roundRect(-330, -70, 660, 140, 26); o2.fill(); txt('✓ POCAS A LA VEZ', 0, 18, '800 44px Unbounded', '#fff', 'center'); o2.restore(); }
+  if (name === 'redora') { // sello del secreto
+    const q = prog(u, .25, .55), s = lerp(2.2, 1, easeOut(q)); if (q > 0) { o2.save(); o2.globalAlpha = Math.min(1, q * 2) * .95; o2.translate(W / 2, 800); o2.rotate(-.12); o2.scale(s, s);
+      o2.fillStyle = 'rgba(251,250,245,.93)'; o2.beginPath(); o2.roundRect(-390, -140, 780, 280, 20); o2.fill(); o2.strokeStyle = RED; o2.lineWidth = 10; o2.beginPath(); o2.roundRect(-380, -130, 760, 260, 18); o2.stroke(); o2.lineWidth = 3; o2.beginPath(); o2.roundRect(-362, -112, 724, 224, 12); o2.stroke();
+      txt('SECRETO DE TAQUERÍA', 0, -42, '800 44px Unbounded', RED, 'center'); txt('DOBLE DORADO', 0, 36, '72px "Archivo Black"', RED, 'center'); txt('chop it & sear it again', 0, 88, '600 28px "IBM Plex Mono"', RED, 'center'); o2.restore(); } }
+  if (name === 'servicio' && u > 1.2) {
+    const a = easeBack(prog(u, 1.2, 1.55)); o2.save(); o2.translate(W / 2, 1300); o2.scale(a, a); o2.rotate(-.05 + Math.sin(u * 30) * .01 * (1 - prog(u, 1.2, 1.8)));
+    txt('¡SERVICIO!', 0, 0, '800 128px Unbounded', '#fff', 'center', 18); o2.restore();
+    const b = ease(prog(u, 1.6, 2)); txt('ORDER UP', W / 2, 1380, '600 40px "IBM Plex Mono"', `rgba(255,210,63,${b})`, 'center', 6);
+  }
+  if (fin) {
+    const a = ease(prog(u, .2, .7)); o2.save(); o2.globalAlpha = a; o2.fillStyle = 'rgba(10,10,12,.55)'; o2.fillRect(0, 0, W, H); o2.restore();
+    const q = easeBack(prog(u, .3, .75)); o2.save(); o2.translate(W / 2, 400); o2.scale(q, q);
+    txt('Red', -8, 0, '800 160px Unbounded', '#fff', 'right'); txt('Kid', -8, 0, '800 160px Unbounded', RED, 'left'); o2.restore();
+    const b = ease(prog(u, .9, 1.3)); o2.save(); o2.globalAlpha = b;
+    txt('LA COCINA ABRE CADA SEMANA', W / 2, 480, '600 32px "IBM Plex Mono"', '#fff', 'center');
+    o2.fillStyle = RED; o2.beginPath(); o2.roundRect(W / 2 - 280, 1380, 560, 110, 55); o2.fill(); txt('SÍGUEME · FOLLOW', W / 2, 1453, '800 40px Unbounded', '#fff', 'center');
+    paper(W / 2 - 230, 1540, 460, 90); txt('PRÓXIMA ORDEN #08 → ?', W / 2, 1597, '600 30px "IBM Plex Mono"', INK, 'center'); o2.restore();
+  }
+  // subtítulos palabra a palabra
+  if (!fin) for (const [i, l] of ORDEN.voz.entries()) {
+    const d = TIEMPOS ? TIEMPOS[i] : l.texto.split(' ').length * .36; if (t < l.t || t > l.t + d + .35) continue;
+    const words = l.texto.split(' '), cur = Math.floor(clamp((t - l.t) / d, 0, .999) * words.length);
+    o2.font = '62px "Archivo Black"'; const lines = [[]]; let wsum = 0;
+    for (const w of words) { const ww = o2.measureText(w + ' ').width; if (wsum + ww > 880 && lines[lines.length - 1].length) { lines.push([]); wsum = 0; } lines[lines.length - 1].push(w); wsum += ww; }
+    let idx = 0; lines.forEach((ln, li) => { const full = o2.measureText(ln.join(' ')).width; let x = W / 2 - full / 2; const y = 1560 + li * 76;
+      for (const w of ln) { const on = idx === cur; txt(w, x, y, '62px "Archivo Black"', on ? YEL : '#fff', 'left', 12); x += o2.measureText(w + ' ').width; idx++; } });
+  }
+  // cortes: destello blanco corto entre planos
+  for (const s of SH) { const dt = t - s[1]; if (s[1] > 0 && dt >= 0 && dt < .12) { o2.fillStyle = `rgba(255,255,255,${(1 - dt / .12) * .5})`; o2.fillRect(0, 0, W, H); } }
+}
+window.ready = true;
+</script></body></html>
