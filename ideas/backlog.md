@@ -3,7 +3,7 @@ Orden = prioridad. El agente `investigador` toma la primera sin hacer. Marca con
 
 - [x] Pollo Alfredo desde cero — *fusión: el clásico del chef*
 - [x] Arepa Reina Pepiada — *RedKid viaja: Venezuela*
-- [ ] Tacos al pastor caseros (sin trompo) — *RedKid viaja: México*
+- [x] Tacos al pastor caseros (sin trompo) — *RedKid viaja: México*
 - [ ] Secreto: cómo cortar cebolla como en restaurante (15–20 s) — *Secretos de la cocina*
 - [ ] Tequeños venezolanos — *RedKid viaja: Venezuela*
 - [ ] Arroz blanco perfecto, el truco de cocina — *Secretos de la cocina*
