@@ -44,3 +44,20 @@
 2. El "gana 7 de cada 10" no se cumple: el acierto real es de 36 % con TP 2R y de 50 % con TP 1R. En ningún caso es rentable.
 3. Solo 5 de las 640 variantes ganaron tanto en 2014–2021 como en 2022–2026, y lo hicieron con unos +0,01 R por operación. Eso es ruido estadístico, no una ventaja real. Las variantes que mejor salían en el pasado (por ejemplo, filtrar a favor del día anterior y sin TP fijo) perdieron en 2022–2026.
 4. Limitaciones: los datos son solo de precio bid y de un único proveedor. Un bróker con spread menor de $0,20 mejora un poco el resultado, pero tampoco lo vuelve rentable de forma clara.
+
+---
+
+# Búsqueda de una estrategia del oro que sí sea rentable (mismos datos 2014–2026)
+
+| Estrategia | Resultado |
+|---|---|
+| Ruptura del rango de NY (la del video) y 640 variantes | Pierde |
+| Comprar en la sesión asiática (19:00→22:00 NY) | Casi cero hasta 2021; solo gana desde 2023. No es confiable |
+| RSI(2) de reversión en diario | +1,4 %/año, Sharpe 0,25. Muy débil |
+| Media 50/100/200 y Donchian, solo compras | +4,5 % a +7,9 %/año, rentables en las dos mitades |
+| **Momentum de 6 meses, solo compras** | **x2,9 el capital, caída máx. -23 %, Sharpe 0,68 (2014–21: 0,42; 2022–26: 0,99)** |
+| Comprar y mantener oro (referencia) | x3,2 el capital, caída máx. -28 %, Sharpe 0,63 |
+
+Lo único que gana de forma estable es **seguir la tendencia en gráfico diario**. Gana más o menos lo mismo que tener oro comprado, pero sale en las caídas largas. Por eso la caída máxima es menor.
+Funciona igual con 90, 105, 126 o 150 días, así que no es un número afinado a la suerte.
+Su límite: depende de que el oro siga teniendo tendencias de varios meses y no sirve para operar intradía. → `oro_tendencia_6m.pine`

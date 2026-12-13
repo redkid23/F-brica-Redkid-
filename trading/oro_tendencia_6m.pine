@@ -1,0 +1,51 @@
+//@version=6
+// =====================================================================
+//  ORO – SEGUIMIENTO DE TENDENCIA (MOMENTUM DE 6 MESES)
+//
+//  Regla única, en gráfico DIARIO de XAUUSD:
+//    • Si el cierre de hoy es MAYOR que el de hace 126 velas (≈ 6 meses) → estar comprado.
+//    • Si es MENOR → salir y quedarse fuera (no vende en corto).
+//  Se revisa una vez al día, al cierre. Unas 3–4 operaciones al año.
+//
+//  Backtest propio 2014–2026 (datos de 1 min agrupados a diario, costo $0,35/oz):
+//    capital x2,9 | caída máx. -23 % | 45 operaciones | acierto 33 %
+//    (gana poco a menudo, pero las ganancias medias (+12 %) son 10 veces
+//     las pérdidas medias (-1,2 %)). Comprar y mantener oro: x3,2 con caída -28 %.
+//  Rentable tanto en 2014–2021 como en 2022–2026, y también con 90, 105 o 150 días.
+//  NO es para operar intradía ni "esta semana": es para meses.
+// =====================================================================
+strategy("Oro – Tendencia 6 meses",
+     overlay            = true,
+     initial_capital    = 10000,
+     currency           = currency.USD,
+     default_qty_type   = strategy.percent_of_equity,
+     default_qty_value  = 100,
+     commission_type    = strategy.commission_cash_per_contract,
+     commission_value   = 0.175,
+     slippage           = 0,
+     process_orders_on_close = false)
+
+lookback  = input.int(126, "Días para medir la tendencia (126 ≈ 6 meses)", minval = 20)
+useSma    = input.bool(false, "Exigir además precio sobre la media de 200 días")
+smaLen    = input.int(200, "Largo de la media", minval = 20)
+startDate = input.time(timestamp("2014-01-01T00:00:00"), "Probar desde")
+
+if not timeframe.isdaily
+    runtime.error("Usa el gráfico DIARIO (1D) de XAUUSD para esta estrategia.")
+
+mom   = close / close[lookback] - 1
+sma   = ta.sma(close, smaLen)
+bull  = mom > 0 and (not useSma or close > sma)
+ok    = time >= startDate
+
+if ok and bull and strategy.position_size == 0
+    strategy.entry("Compra", strategy.long)
+    alert("ORO TENDENCIA: COMPRAR (momentum 6 meses positivo)", alert.freq_once_per_bar_close)
+
+if strategy.position_size > 0 and not bull
+    strategy.close("Compra", comment = "Salida: tendencia negativa")
+    alert("ORO TENDENCIA: SALIR (momentum 6 meses negativo)", alert.freq_once_per_bar_close)
+
+plot(close[lookback], "Precio de hace 6 meses", color.new(color.gray, 0), 1, plot.style_stepline)
+plot(useSma ? sma : na, "Media 200", color.new(color.orange, 0), 2)
+bgcolor(bull ? color.new(color.green, 92) : color.new(color.red, 94), title = "Tendencia")
