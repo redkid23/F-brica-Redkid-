@@ -61,3 +61,14 @@
 Lo único que gana de forma estable es **seguir la tendencia en gráfico diario**. Gana más o menos lo mismo que tener oro comprado, pero sale en las caídas largas. Por eso la caída máxima es menor.
 Funciona igual con 90, 105, 126 o 150 días, así que no es un número afinado a la suerte.
 Su límite: depende de que el oro siga teniendo tendencias de varios meses y no sirve para operar intradía. → `oro_tendencia_6m.pine`
+
+---
+
+# Fibonacci 0,618 (la estrategia propia del creador), 5 min, 2014–2026
+
+Reglas: último tramo con pivotes confirmados, orden límite en el 0,618, stop en el 0,886 (un poco más allá del 0,786) y objetivo en el 0. Se canceló si el precio rompía el 0 antes de entrar.
+Se probaron 648 variantes: fuerza del pivote 5/10/20, tramo mínimo en $ y en % del precio, stop 0,836/0,886/1,0, objetivo 0 o 0,382, entrada límite o con vela de rechazo, filtro EMA 200 y horario de Londres/NY.
+
+- Versión base: acierto de alrededor del 24 % (necesita ~30 % para empatar con objetivo a 2,3R) y pérdidas todos los años.
+- Solo 3 de 432 variantes (con el tramo medido en %) ganaron en las dos mitades, y lo hicieron con unos +0,01 R por operación. Es ruido.
+- Conclusión: tampoco tiene ventaja estadística en el oro. → `oro_fibonacci_0618.pine` (para estudiar / demo).

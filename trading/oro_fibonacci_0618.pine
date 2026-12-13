@@ -1,0 +1,100 @@
+//@version=6
+// =====================================================================
+//  ORO – RETROCESO FIBONACCI 0,618
+//
+//  1. Se detecta el último tramo: máximo → mínimo (bajista) o mínimo → máximo (alcista),
+//     usando pivotes confirmados (N velas a cada lado).
+//  2. Se traza Fibonacci: 1 = inicio del tramo, 0 = final del tramo.
+//  3. Orden límite en el 0,618 (venta si el tramo es bajista, compra si es alcista).
+//  4. Stop un poco más allá del 0,786 (por defecto en el 0,886). Objetivo en el 0.
+//  5. Si el precio rompe el 0 antes de entrar, o pasan demasiadas velas, se cancela.
+//
+//  AVISO – backtest propio 2014–2026 en 5 min, costo $0,35/oz, 648 variantes:
+//  ninguna fue rentable de forma estable. La versión base acertó 24 % (necesita ~30 %
+//  para empatar) y perdió todos los años. Úsala para estudiar / en demo.
+// =====================================================================
+strategy("Oro – Fibonacci 0,618",
+     overlay            = true,
+     initial_capital    = 10000,
+     currency           = currency.USD,
+     default_qty_type   = strategy.fixed,
+     default_qty_value  = 1,
+     commission_type    = strategy.commission_cash_per_contract,
+     commission_value   = 0.175,
+     margin_long        = 1,
+     margin_short       = 1)
+
+N         = input.int(10, "Fuerza del pivote (velas a cada lado)", minval = 2)
+minLegPct = input.float(0.25, "Tramo mínimo (% del precio)", minval = 0, step = 0.05)
+entF      = input.float(0.618, "Nivel de entrada", step = 0.001)
+slF       = input.float(0.886, "Nivel del stop", step = 0.001)
+tpF       = input.float(0.0, "Nivel del objetivo", step = 0.001)
+expireBar = input.int(48, "Velas máximas para que llegue al 0,618", minval = 1)
+riskPct   = input.float(1.0, "Riesgo por operación (%)", minval = 0.1, step = 0.1)
+allowLong = input.bool(true, "Permitir compras")
+allowShrt = input.bool(true, "Permitir ventas")
+useEma    = input.bool(false, "Solo a favor de la EMA 200")
+
+ema200 = ta.ema(close, 200)
+ph = ta.pivothigh(high, N, N)
+pl = ta.pivotlow(low, N, N)
+
+var float lastH  = na
+var int   lastHi = na
+var float lastL  = na
+var int   lastLi = na
+if not na(ph)
+    lastH  := ph
+    lastHi := bar_index - N
+if not na(pl)
+    lastL  := pl
+    lastLi := bar_index - N
+
+legOk = not na(lastH) and not na(lastL) and (lastH - lastL) >= close * minLegPct / 100
+newShort = not na(pl) and legOk and lastHi < lastLi and allowShrt and (not useEma or close < ema200)
+newLong  = not na(ph) and legOk and lastLi < lastHi and allowLong and (not useEma or close > ema200)
+
+var int   dir = 0      // -1 venta pendiente, 1 compra pendiente
+var float A   = na     // nivel 1 (inicio del tramo)
+var float Z   = na     // nivel 0 (final del tramo)
+var int   t0  = na
+
+if strategy.position_size == 0 and (newShort or newLong)
+    strategy.cancel_all()
+    dir := newShort ? -1 : 1
+    A   := newShort ? lastH : lastL
+    Z   := newShort ? lastL : lastH
+    t0  := bar_index
+
+fib(f) => Z + (A - Z) * f
+entryLvl = fib(entF)
+slLvl    = fib(slF)
+tpLvl    = fib(tpF)
+
+// Cancelar si rompe el 0 o se vence
+if dir != 0 and strategy.position_size == 0
+    broke = dir == -1 ? low < Z : high > Z
+    if broke or bar_index - t0 > expireBar
+        strategy.cancel_all()
+        dir := 0
+
+// Colocar la orden límite en el 0,618
+if dir != 0 and strategy.position_size == 0
+    float risk = math.abs(slLvl - entryLvl)
+    float qty  = math.max(math.round((strategy.equity * riskPct / 100) / (risk * syminfo.pointvalue), 2), 0.01)
+    if dir == -1
+        strategy.entry("Venta", strategy.short, qty = qty, limit = entryLvl)
+        strategy.exit("SL/TP Venta", "Venta", stop = slLvl, limit = tpLvl)
+    else
+        strategy.entry("Compra", strategy.long, qty = qty, limit = entryLvl)
+        strategy.exit("SL/TP Compra", "Compra", stop = slLvl, limit = tpLvl)
+
+// Una vez dentro, no buscar otra entrada en el mismo tramo
+if strategy.position_size != 0 and dir != 0
+    dir := 0
+
+showFib = dir != 0
+plot(showFib ? A : na,        "1 (inicio)", color.new(color.gray, 0),   1, plot.style_linebr)
+plot(showFib ? slLvl : na,    "Stop",       color.new(color.red, 0),    1, plot.style_linebr)
+plot(showFib ? entryLvl : na, "0,618",      color.new(color.yellow, 0), 2, plot.style_linebr)
+plot(showFib ? tpLvl : na,    "Objetivo",   color.new(color.green, 0),  1, plot.style_linebr)
