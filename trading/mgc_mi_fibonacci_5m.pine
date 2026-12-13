@@ -1,0 +1,232 @@
+//@version=6
+strategy("MGC Mi Fibonacci 5m", overlay = true,
+     initial_capital = 50000, default_qty_type = strategy.fixed, default_qty_value = 1,
+     commission_type = strategy.commission.cash_per_order, commission_value = 1.00,
+     slippage = 1)
+// Si tienes plan Premium, agrega use_bar_magnifier = true dentro de strategy() para un backtest más fiel.
+
+// MÉTODO DEL CREADOR, programado (úsala en gráfico de 5 MINUTOS de MGC1! o XAUUSD):
+//  1. Fibonacci automático en 5 min, marcado desde los CUERPOS de las velas (pivotes).
+//  2. Dirección del mercado con la EMA de 4 h: solo compras si 4 h es alcista, solo ventas si es bajista.
+//  3. Esperar el CIERRE de la vela que toca el 0,618: si cierra de vuelta a favor (vela bajista bajo el
+//     0,618 para vender, alcista sobre el 0,618 para comprar), se entra.
+//  4. Stop en el 1,0 del Fibonacci. Objetivo en el 0.
+//  5. Solo horario de Nueva York, 1 operación al día, sin días de noticias (vela de las 8:30 anormal).
+//  6. Solo impulsos FUERTES: tramo de al menos 1 % del precio (≈ $37 con el oro en 3.700).
+// Backtest propio 2014–2026 (oro 5 min, costos reales), versión por defecto:
+//   69 operaciones, 55 % de acierto, +0,18 R por operación, positivo en 2014–2021 y en 2022–2026.
+//   Con tramos más chicos (0,5 %) hay ~35 operaciones/año, pero queda casi en empate (+0,04 R).
+//   Son pocas operaciones: la ventaja todavía no es estadísticamente segura. Pruébala en DEMO.
+
+grpS = "Fibonacci"
+N         = input.int(5, "Fuerza del pivote (velas a cada lado)", minval = 2, group = grpS)
+minLegPct = input.float(1.0, "Tramo mínimo (% del precio) · impulso fuerte", minval = 0, step = 0.05, group = grpS)
+entF      = input.float(0.618, "Nivel de entrada", step = 0.001, group = grpS)
+slF       = input.float(1.0, "Stop (1,0 = origen del tramo)", step = 0.001, group = grpS)
+tpF       = input.float(0.0, "Objetivo (0 = final del tramo)", step = 0.001, group = grpS)
+expireBar = input.int(60, "Velas máximas para que llegue al 0,618", minval = 1, group = grpS)
+
+grpF = "Filtros"
+useTrend = input.bool(true, "Dirección con la tendencia de 4 h", group = grpF)
+htf      = input.timeframe("240", "Marco para la tendencia", group = grpF)
+trendLen = input.int(50, "EMA de tendencia (en ese marco)", group = grpF)
+useRsi   = input.bool(false, "Exigir RSI en sobrecompra/sobreventa al tocar (no mejoró el backtest)", group = grpF)
+rsiLvl   = input.int(60, "RSI ≥ este nivel para vender (≤ 100 − nivel para comprar)", group = grpF)
+trSess   = input.session("0930-1600", "Horario para entrar (hora NY)", group = grpF)
+useNews  = input.bool(true, "Saltar días de noticias (vela de las 8:30 anormal)", group = grpF)
+newsMult = input.float(3.0, "Vela 8:30 mayor que X veces su mediana = noticia", step = 0.5, group = grpF)
+
+grpX = "Riesgo"
+allowLongs  = input.bool(true, "Permitir compras", group = grpX)
+allowShorts = input.bool(true, "Permitir ventas", group = grpX)
+contracts   = input.int(1, "Contratos MGC", minval = 1, group = grpX)
+maxRisk     = input.float(0, "Riesgo máximo por operación ($) · 0 = sin límite", group = grpX)
+
+if timeframe.in_seconds() != 300
+    runtime.error("Este método se probó en gráfico de 5 MINUTOS. Cambia la temporalidad a 5m.")
+
+tz = "America/New_York"
+f(x) => str.tostring(x, format.mintick)
+qtyU = math.max(1, math.round(contracts * 10 / syminfo.pointvalue))
+usdPerPt = syminfo.pointvalue * qtyU
+
+// ----- Tendencia de 4 h (vela 4 h ya cerrada, igual que en el ORB) -----
+htfE = request.security(syminfo.tickerid, htf, ta.ema(close, trendLen)[1], lookahead = barmerge.lookahead_on)
+htfC = request.security(syminfo.tickerid, htf, close[1], lookahead = barmerge.lookahead_on)
+trendUp = not useTrend or htfC > htfE
+trendDn = not useTrend or htfC < htfE
+
+rsi = ta.rsi(close, 14)
+
+// ----- Filtro de noticias: rango de la vela de las 8:30 contra su mediana de 60 días -----
+var array<float> r830 = array.new<float>()
+var bool newsDay = false
+if timeframe.change("D")
+    newsDay := false
+is830 = hour(time, tz) == 8 and minute(time, tz) == 30
+if is830
+    float rr = high - low
+    if array.size(r830) >= 20
+        newsDay := rr > newsMult * array.median(r830)
+    array.push(r830, rr)
+    if array.size(r830) > 60
+        array.shift(r830)
+
+// ----- Pivotes sobre los cuerpos -----
+bodyHi = math.max(open, close)
+bodyLo = math.min(open, close)
+ph = ta.pivothigh(bodyHi, N, N)
+pl = ta.pivotlow(bodyLo, N, N)
+var float lH = na
+var int   lHi = na
+var float lL = na
+var int   lLi = na
+if not na(ph)
+    lH  := ph
+    lHi := bar_index - N
+if not na(pl)
+    lL  := pl
+    lLi := bar_index - N
+
+legOk    = not na(lH) and not na(lL) and (lH - lL) >= close * minLegPct / 100
+newShort = allowShorts and not na(pl) and legOk and lHi < lLi
+newLong  = allowLongs  and not na(ph) and legOk and lLi < lHi
+
+var int   dir = 0
+var float A   = na     // nivel 1 (origen)
+var float Z   = na     // nivel 0 (final)
+var int   t0  = na
+var float pE  = na
+var float pS  = na
+var float pT  = na
+var int   lastDay = na
+
+fibAt(x) => Z + (A - Z) * x
+
+if strategy.position_size == 0 and (newShort or newLong)
+    dir := newShort ? -1 : 1
+    A   := newShort ? lH : lL
+    Z   := newShort ? lL : lH
+    t0  := bar_index
+
+lvl   = fibAt(entF)
+slLvl = fibAt(slF)
+tpLvl = fibAt(tpF)
+
+// cancelar: rompe el 0, cierra más allá del stop, o se vence
+if dir != 0 and strategy.position_size == 0 and bar_index > t0
+    broke  = dir == -1 ? low < Z : high > Z
+    closed = dir == -1 ? close >= slLvl : close <= slLvl
+    if broke or closed or bar_index - t0 > expireBar
+        dir := 0
+
+inSess  = not na(time(timeframe.period, trSess, tz))
+today   = dayofmonth(time, tz) + 100 * month(time, tz) + 10000 * year(time, tz)
+canDay  = na(lastDay) or lastDay != today
+touch   = dir == -1 ? high >= lvl : low <= lvl
+confirm = dir == -1 ? (close < lvl and close < open) : (close > lvl and close > open)
+rsiOk   = not useRsi or (dir == -1 ? math.max(rsi, rsi[1]) >= rsiLvl : math.min(rsi, rsi[1]) <= 100 - rsiLvl)
+dirOk   = dir == -1 ? trendDn : trendUp
+riskPts = math.abs(slLvl - close)
+riskUsd = riskPts * usdPerPt
+riskOk  = maxRisk <= 0 or riskUsd <= maxRisk
+newsOk  = not useNews or not newsDay
+
+if dir != 0 and strategy.position_size == 0 and bar_index > t0 and inSess and canDay and newsOk and dirOk and touch and confirm and rsiOk and riskOk and riskPts > 0
+    pE := close
+    pS := slLvl
+    pT := tpLvl
+    lastDay := today
+    if dir == 1
+        strategy.entry("Largo", strategy.long, qty = qtyU,
+             alert_message = "MI FIBO: COMPRA ejecutada cerca de " + f(pE) + " | Stop " + f(pS) + " (1,0) | Objetivo " + f(pT) + " (0) | Riesgo $" + str.tostring(math.round(riskUsd)))
+    else
+        strategy.entry("Corto", strategy.short, qty = qtyU,
+             alert_message = "MI FIBO: VENTA ejecutada cerca de " + f(pE) + " | Stop " + f(pS) + " (1,0) | Objetivo " + f(pT) + " (0) | Riesgo $" + str.tostring(math.round(riskUsd)))
+    dir := 0
+
+strategy.exit("Salida L", "Largo", stop = pS, limit = pT, alert_message = "MI FIBO: COMPRA cerrada (stop u objetivo)")
+strategy.exit("Salida C", "Corto", stop = pS, limit = pT, alert_message = "MI FIBO: VENTA cerrada (stop u objetivo)")
+
+// ----- Aviso del plan: tramo fuerte válido y a favor de 4 h -----
+if (newLong or newShort) and strategy.position_size == 0 and (dir == -1 ? trendDn : trendUp)
+    alert("MI FIBO plan: tramo fuerte " + (dir == 1 ? "ALCISTA → buscar COMPRA" : "BAJISTA → buscar VENTA") + " en el 0,618 = " + f(lvl) +
+         " | Stop " + f(slLvl) + " | Objetivo " + f(tpLvl) + " | Esperar el cierre de la vela que toque la zona", alert.freq_once_per_bar_close)
+
+// ----- Gráfico -----
+showPlan = dir != 0
+inPos    = strategy.position_size != 0
+plot(showPlan ? A : na,            "1 (stop)",    color = color.new(color.red, 30),    style = plot.style_linebr)
+plot(showPlan ? fibAt(0.786) : na, "0,786",       color = color.new(color.orange, 50), style = plot.style_linebr)
+plot(showPlan ? lvl : na,          "0,618",       color = color.yellow, style = plot.style_linebr, linewidth = 2)
+plot(showPlan ? fibAt(0.5) : na,   "0,5",         color = color.new(color.gray, 50),   style = plot.style_linebr)
+plot(showPlan ? Z : na,            "0 (objetivo)", color = color.new(color.teal, 30),  style = plot.style_linebr)
+plot(inPos ? pE : na, "Entrada",  color = color.blue,   style = plot.style_linebr, linewidth = 2)
+plot(inPos ? pS : na, "Stop",     color = color.orange, style = plot.style_linebr, linewidth = 2)
+plot(inPos ? pT : na, "Objetivo", color = color.purple, style = plot.style_linebr, linewidth = 2)
+bgcolor(useNews and newsDay ? color.new(color.red, 92) : na, title = "Día de noticias")
+
+// ----- Etiqueta: qué hacer ahora -----
+var table plan = table.new(position.bottom_center, 2, 5, border_width = 1)
+if barstate.islast
+    string status = ""
+    color  stCol  = color.gray
+    if strategy.position_size > 0
+        status := "EN OPERACIÓN: COMPRA"
+        stCol  := color.green
+    else if strategy.position_size < 0
+        status := "EN OPERACIÓN: VENTA"
+        stCol  := color.red
+    else if useNews and newsDay
+        status := "HOY NO SE OPERA (día de noticias)"
+        stCol  := color.red
+    else if not canDay
+        status := "OPERACIÓN DEL DÍA YA REALIZADA"
+    else if dir != 0 and not dirOk
+        status := "TRAMO EN CONTRA DE 4 H · NO OPERAR"
+        stCol  := color.red
+    else if dir != 0
+        status := (dir == 1 ? "ESPERANDO COMPRA" : "ESPERANDO VENTA") + " EN EL 0,618" + (inSess ? "" : " (fuera de horario)")
+        stCol  := color.blue
+    else
+        status := "ESPERANDO UN IMPULSO FUERTE · 4 h " + (htfC > htfE ? "alcista" : "bajista")
+    hasLv = inPos or dir != 0
+    vE = inPos ? pE : lvl
+    vS = inPos ? pS : slLvl
+    vT = inPos ? pT : tpLvl
+    bgT = hasLv ? color.new(color.black, 10) : na
+    table.cell(plan, 0, 0, status, text_color = color.white, bgcolor = stCol, text_size = size.small)
+    table.cell(plan, 1, 0, "", bgcolor = stCol)
+    table.cell(plan, 0, 1, hasLv ? (inPos ? "Entrada" : "Zona 0,618") : "", text_color = color.blue, bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 0, 2, hasLv ? "Stop" : "",     text_color = color.orange, bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 0, 3, hasLv ? "Objetivo" : "", text_color = color.purple, bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 0, 4, hasLv ? "Riesgo" : "",   text_color = color.white,  bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 1, 1, hasLv ? f(vE) : "", text_color = color.white, bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 1, 2, hasLv ? f(vS) : "", text_color = color.white, bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 1, 3, hasLv ? f(vT) : "", text_color = color.white, bgcolor = bgT, text_size = size.small)
+    table.cell(plan, 1, 4, hasLv ? f(math.abs(vS - vE)) + " pts = $" + str.tostring(math.round(math.abs(vS - vE) * usdPerPt)) : "", text_color = color.white, bgcolor = bgT, text_size = size.small)
+
+// ----- Panel de resultados (visible en el celular) -----
+var int tStart = time
+var table panel = table.new(position.top_right, 2, 8, bgcolor = color.new(color.black, 10), border_width = 1)
+if barstate.islast
+    nTr = strategy.closedtrades
+    pf  = strategy.grossloss > 0 ? strategy.grossprofit / strategy.grossloss : na
+    wr  = nTr > 0 ? 100.0 * strategy.wintrades / nTr : na
+    avg = nTr > 0 ? strategy.netprofit / nTr : na
+    table.cell(panel, 0, 0, "RESULTADOS", text_color = color.lime, text_size = size.small)
+    table.cell(panel, 1, 0, syminfo.ticker + " · " + timeframe.period, text_color = color.white, text_size = size.small)
+    table.cell(panel, 0, 1, "Beneficio neto ($)", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 1, str.tostring(strategy.netprofit, "#,##0.00"), text_color = strategy.netprofit >= 0 ? color.lime : color.red, text_size = size.small)
+    table.cell(panel, 0, 2, "Operaciones", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 2, str.tostring(nTr), text_color = color.white, text_size = size.small)
+    table.cell(panel, 0, 3, "% ganadoras", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 3, str.tostring(wr, "0.0") + "%", text_color = color.white, text_size = size.small)
+    table.cell(panel, 0, 4, "Profit factor", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 4, str.tostring(pf, "0.00"), text_color = color.white, text_size = size.small)
+    table.cell(panel, 0, 5, "Drawdown máx. ($)", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 5, str.tostring(strategy.max_drawdown, "#,##0.00"), text_color = color.orange, text_size = size.small)
+    table.cell(panel, 0, 6, "Op. promedio ($)", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 6, str.tostring(avg, "#,##0.00"), text_color = color.white, text_size = size.small)
+    table.cell(panel, 0, 7, "Datos desde", text_color = color.white, text_size = size.small)
+    table.cell(panel, 1, 7, str.format_time(tStart, "yyyy-MM-dd", "America/New_York"), text_color = color.white, text_size = size.small)

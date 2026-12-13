@@ -78,3 +78,18 @@ Se probaron 648 variantes: fuerza del pivote 5/10/20, tramo mínimo en $ y en % 
 # Corrección: Fibonacci PRO 1h
 El +0,15 R era un error del backtest: las velas que tocaban la entrada y el stop a la vez se cancelaban en lugar de contar como pérdida. Corregido, da −0,006 R (2014–2021: −0,07; 2022–2026: +0,09), con solo 5 de 72 variantes positivas. TradingView coincide: 2025–2026, 294 operaciones, 22,8 % de acierto, PF 0,89.
 **De todo lo probado, la única estrategia que sigue siendo rentable en las dos mitades es la de tendencia de 6 meses en diario** (`oro_tendencia_6m.pine`). Esa no tiene este error, porque decide al cierre diario y entra al día siguiente.
+
+---
+
+# El método Fibonacci del creador, programado (5 min, 2014–2026)
+Reglas: Fibonacci automático en 5 min marcado desde los cuerpos; dirección con la EMA de 4 h; entrada al cierre de la vela que toca el 0,618 y cierra de vuelta a favor; stop en el 1,0; objetivo en el 0; horario de Nueva York; 1 operación al día; sin días de noticias (vela de las 8:30 anormal). Se probaron 380 combinaciones.
+
+| Tamaño del impulso | Operaciones | Acierto | R por operación | 2014–21 / 2022–26 |
+|---|---|---|---|---|
+| Cualquiera (sin mínimo) | muchas | — | pierde (mediana −0,21) | — |
+| ≥ 0,5 % del precio | 436 | 53 % | +0,04 | −0,02 / +0,10 |
+| ≥ 0,75 % | 181 | 50 % | +0,04 | −0,12 / +0,16 |
+| **≥ 1 % (por defecto)** | **69** | **55 %** | **+0,18** | **+0,22 / +0,17** |
+
+Patrones claros: cuanto **más fuerte es el impulso**, mejor; la **tendencia de 4 h** ayuda; **saltar las noticias** ayuda; el **stop en el 1,0** funciona mejor que justo pasado el 0,786. El filtro de RSI no mejoró los resultados.
+Limitación: solo 69 operaciones en 12 años (t = 1,7). Es prometedor, pero todavía no es una prueba estadística firme. → `mgc_mi_fibonacci_5m.pine`
