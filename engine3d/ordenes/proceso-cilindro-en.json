@@ -1,0 +1,19 @@
+{
+  "titulo": "Client sample: hydraulic cylinder repair process (Blender)",
+  "acento": "en-US",
+  "lang": "en",
+  "intro": 0,
+  "total": 34.5,
+  "voz": [
+    {"t": 0.3, "dur": 3.0, "texto": "Is your hydraulic cylinder leaking oil?"},
+    {"t": 3.8, "dur": 3.4, "texto": "We take it apart, piece by piece."},
+    {"t": 7.8, "dur": 3.6, "texto": "Every part is measured, and every scratch is found."},
+    {"t": 11.8, "dur": 3.4, "texto": "The barrel is honed to a smooth, even finish."},
+    {"t": 15.8, "dur": 3.5, "texto": "The rod is polished and re-chromed, like new."},
+    {"t": 19.8, "dur": 3.0, "texto": "Then, new seals in the exact size."},
+    {"t": 23.4, "dur": 3.2, "texto": "We rebuild it, part by part."},
+    {"t": 27.4, "dur": 3.0, "texto": "And pressure test it. Zero leaks."},
+    {"t": 30.8, "dur": 3.2, "texto": "Hydraulic cylinder repair. Get a quote today."}
+  ],
+  "palabras": ["oil", "leaking", "measured", "scratch", "honed", "chromed", "new", "seals", "exact", "zero", "leaks", "quote", "today", "rebuild"]
+}
