@@ -256,7 +256,7 @@ function overlay(t, name, u, D) {
   if (name === 'gancho') {
     reveal(prog(u, .1, .8), 60, 190, 960, 300, () => { txt('¿TU CILINDRO', W / 2, 300, `128px ${DISP}`, TINTA, 'center'); txt('PIERDE ACEITE?', W / 2, 440, `128px ${DISP}`, NAR, 'center'); });
     reveal(prog(u, 1.0, 1.6), 360, 1150, 360, 84, () => { pill(360, 1150, 360, 84, ROJO, 42); iconDrop(425, 1193, 44, '#fff'); txt('FUGA', 560, 1212, `54px ${SANS}`, '#fff', 'center'); }); }
-  if (name === 'partes') { const L = [[V(-RO + BARREL.position.x, 0, 0), 'BARRIL', 'barrel', -1, 1.6], [V(0, ROD.position.y + .5, 0), 'VÁSTAGO', 'chrome rod', 1, 2.0], [V(0, ROD.position.y, -.02), 'PISTÓN', 'piston', -1, 2.4], [V(.12, ROD.position.y + .025, 0), 'SELLOS', 'seals', 1, 2.8], [V(-.05, -.42, 0), 'ACEITE', 'hydraulic oil', 1, 3.2]];
+  if (name === 'partes') { const L = [[V(-RO + BARREL.position.x, -.02, 0), 'BARRIL', 'barrel', -1, 1.6], [V(.03, ROD.position.y + 1.0, 0), 'VÁSTAGO', 'chrome rod', 1, 2.0], [V(.1, ROD.position.y, 0), 'PISTÓN', 'piston', 1, 2.4], [V(.06, TOP + .12, 0), 'SELLOS', 'seals', 1, 2.8], [V(-.09, .3, 0), 'ACEITE', 'hydraulic oil', -1, 3.2]];
     L.forEach(([p, a, b, s, t0]) => label(p, a, b, s, prog(u, t0, t0 + .55))); }
   if (name === 'falla') reveal(prog(u, .2, .9), 90, 960, 870, 230, () => {
     panel(90, 960, 870, 230, { border: 'rgba(229,50,45,.85)' });
