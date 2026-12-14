@@ -2,7 +2,7 @@
 
 ## Cliente: taller de cilindros hidráulicos (todo en inglés)
 Entregado en `entregas/cliente-hidraulica/`: animación 3D (38 s), reel antes/después (16 s), cilindro que se arma solo (10 s), propuestas PDF sin teléfono.
-Página web: artifact "RedKid Media" (https://claude.ai/artifact/NutUcJ1Kz3qsWCkUa1tbhh). El creador comparte el enlace.
+Página web (copia en `sitio/`, teléfono oculto): artifact "RedKid Media" (https://claude.ai/artifact/NutUcJ1Kz3qsWCkUa1tbhh). El creador comparte el enlace.
 
 ## En curso: video "proceso real" (~32 s, vertical, Blender 5 + Cycles)
 Escenas en `tools/taller3d/` (base común: `comun.py`, regla 60-30-10):
@@ -10,7 +10,7 @@ Escenas en `tools/taller3d/` (base común: `comun.py`, regla 60-30-10):
 2. `escena_inspeccion_brunido.py` — 240 cuadros: láser de medición + bruñido del barril.
 3. `escena_cromo_sellos.py` — 225 cuadros: pulido/cromado en torno + sellos nuevos.
 4. `escena_armado_prueba.py` — 270 cuadros: armado + prueba de presión (manómetro 3000 PSI). Lista.
-Si falta alguna escena (1–3), hay que hacerla siguiendo el mismo estilo.
+Estado: 1 terminada y revisada; 4 terminada (render final en curso al cerrar la sesión); 2 y 3 hechas por agentes, revisar con `-- --prueba --frames N` antes del render final.
 
 Faltan: render final de cada escena (`-- --res 1080 --muestras 16`, ~13 s por cuadro), voz en inglés (Azure en-US-AndrewNeural),
 música/sonidos (`tools/audio_ensamble.py` como base), textos y montaje (`tools/post_ensamble.py` como base), y cambiarlo en la página web.

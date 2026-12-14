@@ -232,10 +232,10 @@ fb = llegar(SB, bb, 168, (.9, -.4, 2.2), (1.0, -.3, 0), 1.0, .22, 'sello superio
 destello(fb, P + Vector((.2, -.55, .22)), energia=25)
 # limpiador del prensaestopas: baja por el vástago y se asienta
 SC.location = (0, 0, 2.3); [SC.keyframe_insert('location', frame=ff) for ff in (CORTE, 190)]
-animar(SC, 'location', [(190, (0, 0, 2.3)), (204, (0, 0, .795))], interp=E, easing=EO)
+animar(SC, 'location', [(190, (0, 0, 2.3)), (204, (0, 0, .818))], interp=E, easing=EO)
 animar(SC, 'scale', [(CORTE, (1.1, 1.1, 1.1)), (200, (1.1, 1.1, 1.1)), (206, (1, 1, 1))], interp=E, easing=EO)
 pulso(bc, 206); ASIENTA['limpiador'] = 206
-destello(206, P + Vector((0, -.45, .86)), energia=14)
+destello(206, P + Vector((.15, -.6, .95)), energia=8)
 
 # luces de la parte 2 (tiras verticales: brillos largos en el vástago de pie)
 def luz2(n, loc, *a, mira=(0, 0, .35), **k): return luz(n, tuple(P + Vector(loc)), *a, mira=tuple(P + Vector(mira)), **k)

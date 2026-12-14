@@ -51,7 +51,13 @@ def emisivo(nombre, color, fuerza, alfa=1.):
 # =====================================================================
 antes = {o.name for o in bpy.data.objects}
 RV = .2; LV = 3.5
-vas = cil(RV, LV, -LV / 2, M['cromo_rayado'], v=192, bisel=0, rot=X90)
+# cromo gastado: copia de cromo_rayado con rayado menos exagerado (si no, parece desenfoque de movimiento)
+CRV = M['cromo_rayado'].copy(); CRV.name = 'cromo_gastado'
+for nd in CRV.node_tree.nodes:
+    if nd.type == 'MAP_RANGE': nd.inputs[3].default_value, nd.inputs[4].default_value = .05, .24
+    if nd.type == 'BUMP': nd.inputs['Strength'].default_value = .04
+    if nd.type == 'MAPPING': nd.inputs['Scale'].default_value = (1, 1, 1 / 12)
+vas = cil(RV, LV, -LV / 2, CRV, v=192, bisel=0, rot=X90)
 # rayones axiales: (ángulo alrededor del eje [0 = +Y, -90 = abajo], x0, x1, radio de la ranura)
 TH_PEOR = math.radians(-160)
 RAYAS = [(-160, .18, .78, .0075), (-150, -.95, -.55, .0035), (-172, -.3, -.05, .003), (-140, .95, 1.25, .004),
@@ -82,7 +88,7 @@ for f, e in [(1, 0), (F_ROJO - 2, 0), (F_ROJO + 4, 2.5), (F_ROJO + 18, 2), (F_RO
 for x in (-1.15, 1.15): vbloque(x, RV, 0, .28)
 
 # cabezal láser: anillo en C (abierto hacia la cámara) en un carro sobre un riel trasero
-LZ = vacio('laser', (-1.5, 0, 0))
+LZ = vacio('laser', (0, 0, 0))   # se arma en x=0 y luego se anima
 cab = tubo(.36, .29, .07, -.035, M['oscuro'], bisel=0, v=128)
 bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -.4, -.12)); c = bpy.context.object; c.scale = (.3, .5, .34); restar(cab, c)
 cab.rotation_euler = X90; bisel(cab, .006); liso(cab, 30)
@@ -97,7 +103,7 @@ brazo = caja(.05, .5, .05, 0, .55, .18, M['oscuro'], .006)
 poste = caja(.05, .05, .5, 0, .78, -.05, M['oscuro'], .006)
 carro = caja(.18, .14, .1, 0, .78, -.33, M['cepillado'], .008)
 pl = bpy.data.lights.new('luz_laser', 'POINT'); pl.color = srgb(NAR); pl.energy = 6; pl.shadow_soft_size = .05
-plo = bpy.data.objects.new('luz_laser', pl); S.collection.objects.link(plo); plo.location = (-1.5, -.3, -.05)
+plo = bpy.data.objects.new('luz_laser', pl); S.collection.objects.link(plo); plo.location = (0, -.3, -.05)
 emparentar([cab, ventana, anillo, halo, fan, brazo, poste, carro, plo], LZ)
 riel = caja(3.8, .1, .06, 0, .78, -.41, M['acero'], .005)
 for x in (-1.85, 1.85): caja(.12, .16, .04, x, .78, -.43, M['oscuro'], .005)
@@ -234,7 +240,7 @@ golpes = [(CORTE - 2, .9)] + [(f, (.9 if i % 2 else -.9)) for i, f in enumerate(
 animar(HZ, 'location', [(f, (x, 0, ZB)) for f, x in golpes])
 animar(HZ, 'rotation_euler', [(CORTE - 2, (0, 0, 0)), (N + 2, (2 * math.pi * 4.8, 0, 0))], interp='LINEAR')
 # luz alargada al frente: da la franja de brillo dentro del interior bruñido
-luz('tira_barril', (0, -2.6, 2.4), .6, 300, '#e8eef4', mira=(0, 0, ZB), sy=5)
+luz('tira_barril', (0, -1.6, 3.2), .5, 220, '#e8eef4', mira=(0, 0, ZB), sy=5)
 PARTE2 = nuevos(antes)
 
 visible_entre(PARTE1, 1, CORTE - 1)
