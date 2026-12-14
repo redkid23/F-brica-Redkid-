@@ -1,0 +1,31 @@
+# Pendiente (para seguir en una sesión nueva)
+
+## Cliente: taller de cilindros hidráulicos (todo en inglés)
+Entregado en `entregas/cliente-hidraulica/`: animación 3D (38 s), reel antes/después (16 s), cilindro que se arma solo (10 s), propuestas PDF sin teléfono.
+Página web: artifact "RedKid Media" (https://claude.ai/artifact/NutUcJ1Kz3qsWCkUa1tbhh). El creador comparte el enlace.
+
+## En curso: video "proceso real" (~32 s, vertical, Blender 5 + Cycles)
+Escenas en `tools/taller3d/` (base común: `comun.py`, regla 60-30-10):
+1. `escena_fuga_desarmado.py` — 225 cuadros: fuga de aceite + desarmado.
+2. `escena_inspeccion_brunido.py` — 240 cuadros: láser de medición + bruñido del barril.
+3. `escena_cromo_sellos.py` — 225 cuadros: pulido/cromado en torno + sellos nuevos.
+4. `escena_armado_prueba.py` — 270 cuadros: armado + prueba de presión (manómetro 3000 PSI). Lista.
+Si falta alguna escena (1–3), hay que hacerla siguiendo el mismo estilo.
+
+Faltan: render final de cada escena (`-- --res 1080 --muestras 16`, ~13 s por cuadro), voz en inglés (Azure en-US-AndrewNeural),
+música/sonidos (`tools/audio_ensamble.py` como base), textos y montaje (`tools/post_ensamble.py` como base), y cambiarlo en la página web.
+Guion de voz propuesto: "Is your hydraulic cylinder leaking?" · "We take it apart, piece by piece." · "Every part is measured. Every scratch, found." ·
+"The barrel is honed to a perfect finish." · "The rod is polished and re-chromed, like new." · "New seals, the exact size." ·
+"Then it's rebuilt... and pressure tested. Zero leaks." · "Hydraulic cylinder repair. Get a quote today."
+
+## Instalar al empezar una sesión nueva (se borra al cerrar)
+```
+python3.13 -m venv /opt/bpyenv && /opt/bpyenv/bin/pip install bpy fonttools brotli pillow
+python3.12 -m venv /opt/herramientas && /opt/herramientas/bin/pip install faster-whisper auto-editor scenedetect opencv-python-headless "rembg[cpu]"
+```
+Whisper necesita permiso para huggingface.co.
+
+## Otros pendientes
+- Poner el repositorio en privado (GitHub → Settings → Danger Zone → Change visibility); luego subir las propuestas con teléfono.
+- Nombre de la empresa del cliente para la portada de la propuesta; confirmar precios.
+- Videos de arepa (VE) y pollo Alfredo (IT) después de aprobar los tacos.
