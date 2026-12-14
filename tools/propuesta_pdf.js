@@ -58,7 +58,7 @@ ol li{margin:.03in 0}
   <div class="hero">
     <div class="brand"><span>PROPUESTA DE VIDEO PROFESIONAL</span><span>${C.fecha}</span></div>
     <h1>Videos que muestran<br>la calidad de <em>su taller</em></h1>
-    <p class="lead">Para ${C.cliente}: videos de reparación y mantenimiento de cilindros hidráulicos, listos para redes sociales, su página web y Google.</p>
+    <p class="lead">${C.cliente === "su empresa" ? "Videos" : "Para " + C.cliente + ": videos"} de reparación y mantenimiento de cilindros hidráulicos, listos para redes sociales, su página web y Google.</p>
   </div>
   <div class="samples">
     <figure><img src="${img('anim0.jpg')}"><figcaption><b>Muestra 1 · Animación 3D</b>El cilindro por dentro: barril, vástago, pistón, sellos y aceite.</figcaption></figure>
