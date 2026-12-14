@@ -257,3 +257,24 @@ def render(A, nombre):
         f0, f1 = map(int, A.frames.split('-')) if '-' in A.frames else (int(A.frames), int(A.frames))
         bpy.context.scene.frame_start, bpy.context.scene.frame_end = f0, f1
     bpy.ops.render.render(animation=True)
+
+# ---------- estaciones del paseo por el taller (tools/taller3d/paseo.py) ----------
+# Cada estacion_<x>.py define N (cuadros) y construir(O, f0) -> claves de cámara locales.
+#   O  = Vector, origen de la estación en el mundo (el piso del taller está en z = -2.92, igual que en las escenas sueltas).
+#   f0 = desfase global: el cuadro local k de la estación es el cuadro global f0 + k.
+# Patrón:  antes = set(bpy.data.objects); ...construir en coordenadas locales, animar con f0 + k...; anclar(antes, O, 'estA')
+# Devuelve [(k_local, (x,y,z) pos local, (x,y,z) mira local[, lens])]. NO llamar nueva_escena/camara/estudio/render dentro de construir.
+def anclar(antes, O, nombre):
+    """Cuelga de un vacío en O todo lo creado desde 'antes' que no tenga padre (objetos, luces y sus objetivos)."""
+    raiz = grupo(nombre)
+    for o in set(bpy.data.objects) - antes:
+        if o is not raiz and o.parent is None: o.parent = raiz
+    raiz.location = O
+    return raiz
+def suelto(modulo, A):
+    """Modo de prueba de una estación sola: escena, estación en el origen, cámara con sus claves, estudio y render."""
+    nueva_escena(modulo.N, A)
+    claves = modulo.construir(Vector((0, 0, 0)), 0)
+    camara(claves, fstop=4)
+    estudio()
+    render(A, os.path.splitext(os.path.basename(modulo.__file__))[0])
