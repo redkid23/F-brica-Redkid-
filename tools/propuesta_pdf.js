@@ -1,5 +1,6 @@
 // Propuesta para cliente en PDF (carta, 2 páginas), con imágenes de las muestras.
-//   NODE_PATH=$(npm root -g) node tools/propuesta_pdf.js propuestas/hidraulica.json out/cliente/img out/cliente/Propuesta.pdf
+//   NODE_PATH=$(npm root -g) node tools/propuesta_pdf.js out/cliente/propuesta-datos.json   (datos reales, fuera de git)
+//   o la plantilla: propuestas/hidraulica.json out/cliente/img out/cliente/Propuesta.pdf
 // Diseño: 60 grafito/blanco · 30 azul acero · 10 naranja. Reglas de Impeccable: sin barras laterales, sin glifos como íconos,
 // una sola familia de texto + una de titulares, sombras suaves.
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
