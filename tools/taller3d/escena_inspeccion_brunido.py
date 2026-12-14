@@ -100,13 +100,13 @@ mh, _ = emisivo('halo_laser', NAR, 2, .2)
 halo = toro(RV + .004, .012, 0, mh); halo.rotation_euler = X90; halo.visible_shadow = False
 mf, _ = emisivo('abanico_laser', NAR, .5, .03)                                   # lámina de luz en el aire
 bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=.288, depth=.002); fan = bpy.context.object
-restar(fan, cil(RV + .004, .1, -.05, bisel=0, v=128)); fan.rotation_euler = X90; fan.data.materials.append(mf); fan.visible_shadow = False; fan.hide_render = True  # PRUEBA
+restar(fan, cil(RV + .004, .1, -.05, bisel=0, v=128)); fan.rotation_euler = X90; fan.data.materials.append(mf); fan.visible_shadow = False; bpy.data.objects.remove(fan)  # PRUEBA
 brazo = caja(.05, .5, .05, 0, .55, .18, M['oscuro'], .006)
 poste = caja(.05, .05, .5, 0, .78, -.05, M['oscuro'], .006)
 carro = caja(.18, .14, .1, 0, .78, -.33, M['cepillado'], .008)
 pl = bpy.data.lights.new('luz_laser', 'POINT'); pl.color = srgb(NAR); pl.energy = 6; pl.shadow_soft_size = .05
 plo = bpy.data.objects.new('luz_laser', pl); S.collection.objects.link(plo); plo.location = (0, -.3, -.05)
-emparentar([cab, ventana, anillo, halo, fan, brazo, poste, carro, plo], LZ)
+emparentar([cab, ventana, anillo, halo, brazo, poste, carro, plo], LZ)
 riel = caja(3.8, .1, .06, 0, .78, -.41, M['acero'], .005)
 for x in (-1.85, 1.85): caja(.12, .16, .04, x, .78, -.43, M['oscuro'], .005)
 # recorrido: llega al rayón peor (expo ease-out), se detiene midiendo, sigue hasta el final
