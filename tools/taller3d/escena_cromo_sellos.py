@@ -138,12 +138,12 @@ colgar(rueda, *rd)
 CONT = (math.sqrt(.5) * .2, math.sqrt(.5) * .2)                                    # punto de contacto (y,z)
 nar2 = mat('chispa', NAR, 0, .5, emis='#ffb066', emis_f=40)
 chispas = []
-for i in range(34):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=.006); c = bpy.context.object
+for i in range(42):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=.008); c = bpy.context.object
     c.data.materials.append(nar2); c.visible_shadow = False; chispas.append(c)
     f = 1 - random.randint(0, 10)
     while f <= CORTE + 1:
-        vida = random.randint(4, 9); v = random.uniform(.06, .12)
+        vida = random.randint(4, 9); v = random.uniform(.07, .14)
         dirc = Vector((random.uniform(-.15, .15), -.8 + random.uniform(-.1, .1), .6 + random.uniform(-.15, .12))).normalized() * v
         org = Vector((hx(f) + random.uniform(-.04, .04), CONT[0], CONT[1]))
         for t in range(vida + 1):
