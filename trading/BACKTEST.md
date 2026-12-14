@@ -93,3 +93,15 @@ Reglas: Fibonacci automático en 5 min marcado desde los cuerpos; dirección con
 
 Patrones claros: cuanto **más fuerte es el impulso**, mejor; la **tendencia de 4 h** ayuda; **saltar las noticias** ayuda; el **stop en el 1,0** funciona mejor que justo pasado el 0,786. El filtro de RSI no mejoró los resultados.
 Limitación: solo 69 operaciones en 12 años (t = 1,7). Es prometedor, pero todavía no es una prueba estadística firme. → `mgc_mi_fibonacci_5m.pine`
+
+## Estrategia "10 AM manipulación" (video NQ, dic-2026)
+Regla probada: a partir de las 10:00 NY, barrido del máximo/mínimo (rango 9:30–10:00 o día anterior),
+vela que cierra de vuelta adentro → entrada en contra, stop en el extremo del barrido, 1 operación/día.
+108 variantes por instrumento (objetivo liquidez contraria / línea 10 AM / 1–3R, hasta 11:00–13:00, largo/corto/ambos).
+
+| Instrumento | Variantes con ganancia | Versión del video | Mejor variante |
+|---|---|---|---|
+| NQ 2014–2026 | 0 de 108 | −0.24R por operación, 2.921 ops, 2 años positivos de 13 | −0.002R (≈0) |
+| Oro 2014–2026 | 0 de 108 | −0.38R por operación, 0 años positivos | −0.11R |
+
+Conclusión: no es rentable. No supera ni al momentum diario ni al Fibonacci del usuario.
