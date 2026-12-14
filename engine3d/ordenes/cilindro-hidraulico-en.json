@@ -1,0 +1,20 @@
+{
+  "titulo": "Client sample: hydraulic cylinder repair",
+  "acento": "en-US",
+  "lang": "en",
+  "intro": 0,
+  "total": 38.0,
+  "planos": [["gancho", 0, 3.5], ["partes", 3.5, 9.0], ["falla", 9.0, 13.0], ["desarmado", 13.0, 17.0], ["inspeccion", 17.0, 21.0], ["pulido", 21.0, 25.0], ["sellos", 25.0, 28.5], ["prueba", 28.5, 32.5], ["final", 32.5, 38.0]],
+  "voz": [
+    {"t": 0.3, "dur": 2.9, "texto": "Is your hydraulic cylinder leaking oil?"},
+    {"t": 3.7, "dur": 5.1, "texto": "Inside, there's a barrel, a piston, the rod, and the seals that hold the pressure."},
+    {"t": 9.2, "dur": 3.6, "texto": "When the rod gets scratched, it tears the seals, and the oil leaks out."},
+    {"t": 13.2, "dur": 3.0, "texto": "First, we take it completely apart."},
+    {"t": 17.2, "dur": 3.4, "texto": "We measure every part to find the damage."},
+    {"t": 21.2, "dur": 3.6, "texto": "We polish and chrome the rod until it's like new."},
+    {"t": 25.2, "dur": 3.0, "texto": "New seals, in the exact size."},
+    {"t": 28.7, "dur": 3.6, "texto": "We reassemble it and pressure test it. Zero leaks."},
+    {"t": 32.8, "dur": 4.8, "texto": "Hydraulic cylinder repair and maintenance. Get a quote today."}
+  ],
+  "palabras": ["oil", "leaking", "seals", "pressure", "scratched", "leaks", "new", "quote", "chrome", "exact", "damage", "today", "zero"]
+}

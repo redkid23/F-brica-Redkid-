@@ -26,13 +26,23 @@ ap.add_argument('--servicio', default='REPARACIÓN DE CILINDROS HIDRÁULICOS')
 ap.add_argument('--gancho', default='ASÍ LLEGÓ...'); ap.add_argument('--final', default='...Y ASÍ SALIÓ')
 ap.add_argument('--logo'); ap.add_argument('--muestra', action='store_true', help='marca de agua MUESTRA')
 ap.add_argument('--salida', required=True)
+ap.add_argument('--lang', default='es', choices=['es', 'en'], help='idioma de los textos')
 A = ap.parse_args()
+EN = A.lang == 'en'; tr = lambda es, en: en if EN else es
+if EN:   # valores por defecto en inglés si no se pasaron
+    if A.nombre == 'NOMBRE DE LA EMPRESA': A.nombre = 'COMPANY NAME'
+    if A.servicio == 'REPARACIÓN DE CILINDROS HIDRÁULICOS': A.servicio = 'HYDRAULIC CYLINDER REPAIR'
+    if A.gancho == 'ASÍ LLEGÓ...': A.gancho = 'CAME IN LIKE THIS...'
+    if A.final == '...Y ASÍ SALIÓ': A.final = '...WENT OUT LIKE THIS'
 tmp = tempfile.mkdtemp()
 
 def ffprobe_dur(p):
     return float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', p]).decode().strip())
 def shadow_text(d, xy, s, font, fill, anchor='mm', sw=10):
     d.text(xy, s, font=font, fill=fill, anchor=anchor, stroke_width=sw, stroke_fill=(8, 10, 12, 235))
+def fit(d, txt, size=110, width=900):   # baja el tamaño hasta que la frase quepa en el ancho seguro
+    while size > 40 and d.textlength(txt, font=f(FB, size)) > width: size -= 4
+    return f(FB, size)
 def pill(d, box, col, r=40): d.rounded_rectangle(box, r, fill=col)
 def check(d, cx, cy, s, col):   # ícono dibujado (no glifo ✓)
     d.line([(cx - s * .38, cy), (cx - s * .1, cy + s * .28), (cx + s * .4, cy - s * .3)], fill=col, width=int(s * .16), joint='curve')
@@ -40,21 +50,21 @@ def base():
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     for y in range(0, 420):   # degradado arriba para que el texto se lea sobre cualquier video
         d.line([(0, y), (W, y)], fill=(0, 0, 0, int(150 * (1 - y / 420))))
-    if A.muestra: d.text((W - 40, 60), 'MUESTRA', font=f(FM, 28), fill=(255, 255, 255, 120), anchor='ra')
+    if A.muestra: d.text((W - 40, 60), tr('MUESTRA', 'SAMPLE'), font=f(FM, 28), fill=(255, 255, 255, 120), anchor='ra')
     return im, d
 def tag(d, txt, col, y=150):
     fnt = f(FB, 56); w = d.textlength(txt, font=fnt) + 80; pill(d, (60, y, 60 + w, y + 96), col, 48); d.text((60 + w / 2, y + 48), txt, font=fnt, fill=(255, 255, 255) if col != NAR else (26, 13, 3), anchor='mm')
 
 segs = []   # (clip, dur, overlay_png)
 def overlay_antes():
-    im, d = base(); tag(d, 'ANTES', ROJO); shadow_text(d, (W / 2, 1250), A.gancho, f(FB, 110), TINTA); return im
+    im, d = base(); tag(d, tr('ANTES', 'BEFORE'), ROJO); shadow_text(d, (W / 2, 1250), A.gancho, fit(d, A.gancho), TINTA); return im
 def overlay_paso(i, n, txt):
     im, d = base(); pill(d, (60, 150, 200, 290), NAR, 22); d.text((130, 220), str(i), font=f(FB, 92), fill=(26, 13, 3), anchor='mm')
-    shadow_text(d, (230, 220), txt.upper(), f(FB, 76), TINTA, anchor='lm'); d.text((232, 290), f'PASO {i} / {n}', font=f(FM, 30), fill=(170, 190, 206), anchor='lm'); return im
+    shadow_text(d, (230, 220), txt.upper(), f(FB, 76), TINTA, anchor='lm'); d.text((232, 290), tr(f'PASO {i} / {n}', f'STEP {i} / {n}'), font=f(FM, 30), fill=(170, 190, 206), anchor='lm'); return im
 def overlay_despues():
-    im, d = base(); tag(d, 'DESPUÉS', NAR); shadow_text(d, (W / 2, 1250), A.final, f(FB, 110), TINTA)
-    fnt = f(FB, 60); tw = d.textlength('CERO FUGAS', font=fnt); w = tw + 150; x0 = (W - w) / 2; pill(d, (x0, 1340, x0 + w, 1445), NAR, 52)
-    check(d, x0 + 62, 1392, 44, (26, 13, 3)); d.text((x0 + 105 + tw / 2, 1394), 'CERO FUGAS', font=fnt, fill=(26, 13, 3), anchor='mm'); return im
+    im, d = base(); tag(d, tr('DESPUÉS', 'AFTER'), NAR); shadow_text(d, (W / 2, 1250), A.final, fit(d, A.final), TINTA)
+    fnt = f(FB, 60); tw = d.textlength(tr('CERO FUGAS', 'ZERO LEAKS'), font=fnt); w = tw + 150; x0 = (W - w) / 2; pill(d, (x0, 1340, x0 + w, 1445), NAR, 52)
+    check(d, x0 + 62, 1392, 44, (26, 13, 3)); d.text((x0 + 105 + tw / 2, 1394), tr('CERO FUGAS', 'ZERO LEAKS'), font=fnt, fill=(26, 13, 3), anchor='mm'); return im
 def tarjeta_final():
     im = Image.new('RGB', (W, H), (16, 19, 23)); d = ImageDraw.Draw(im)
     for y in range(H): d.line([(0, y), (W, y)], fill=(int(16 + 12 * y / H), int(19 + 16 * y / H), int(23 + 22 * y / H)))
@@ -62,7 +72,7 @@ def tarjeta_final():
     if A.logo and os.path.exists(A.logo):
         lg = Image.open(A.logo).convert('RGBA'); lg.thumbnail((640, 420)); im.paste(lg, ((W - lg.width) // 2, 560 - lg.height // 2), lg)
     else:
-        d.rounded_rectangle((250, 400, 830, 720), 26, outline=(255, 255, 255), width=4); d.text((W / 2, 545), 'TU LOGO AQUÍ', font=f(FB, 58), fill=TINTA, anchor='mm')
+        d.rounded_rectangle((250, 400, 830, 720), 26, outline=(255, 255, 255), width=4); d.text((W / 2, 545), tr('TU LOGO AQUÍ', 'YOUR LOGO HERE'), font=f(FB, 58), fill=TINTA, anchor='mm')
     d.text((W / 2, 860), A.nombre.upper(), font=f(FB, 64), fill=TINTA, anchor='mm')
     words, lines, cur = A.servicio.upper().split(), [], ''
     for w_ in words:
@@ -71,13 +81,13 @@ def tarjeta_final():
         else: cur = t
     lines.append(cur)
     for i, l in enumerate(lines): d.text((W / 2, 960 + i * 64), l, font=f(FB, 50), fill=(150, 178, 200), anchor='mm')
-    pill(d, (240, 1230, 840, 1350), NAR, 60); d.text((W / 2, 1290), 'COTIZA HOY', font=f(FB, 70), fill=(26, 13, 3), anchor='mm')
+    pill(d, (240, 1230, 840, 1350), NAR, 60); d.text((W / 2, 1290), tr('COTIZA HOY', 'GET A QUOTE'), font=f(FB, 70), fill=(26, 13, 3), anchor='mm')
     d.text((W / 2, 1460), A.tel, font=f(FB, 64), fill=TINTA, anchor='mm')
     if A.web: d.text((W / 2, 1540), A.web, font=f(FM, 40), fill=(170, 190, 206), anchor='mm')
-    if A.muestra: d.text((W - 40, 60), 'MUESTRA', font=f(FM, 28), fill=(255, 255, 255, 120), anchor='ra')
+    if A.muestra: d.text((W - 40, 60), tr('MUESTRA', 'SAMPLE'), font=f(FM, 28), fill=(255, 255, 255, 120), anchor='ra')
     return im
 
-pasos = [p.split(':', 1) if ':' in p else [p, 'PROCESO'] for p in A.proceso]
+pasos = [p.split(':', 1) if ':' in p else [p, tr('PROCESO', 'PROCESS')] for p in A.proceso]
 segs.append((A.antes, min(3.5, ffprobe_dur(A.antes)), overlay_antes()))
 for i, (c, t) in enumerate(pasos): segs.append((c, min(2.2, ffprobe_dur(c)), overlay_paso(i + 1, len(pasos), t)))
 segs.append((A.despues, min(4.2, ffprobe_dur(A.despues)), overlay_despues()))

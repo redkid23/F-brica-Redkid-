@@ -1,6 +1,7 @@
 // Propuesta para cliente en PDF (carta, 2 páginas), con imágenes de las muestras.
 //   NODE_PATH=$(npm root -g) node tools/propuesta_pdf.js out/cliente/propuesta-datos.json   (datos reales, fuera de git)
 //   o la plantilla: propuestas/hidraulica.json out/cliente/img out/cliente/Propuesta.pdf
+// Idioma: "lang": "en" en el JSON para la versión en inglés.
 // Diseño: 60 grafito/blanco · 30 azul acero · 10 naranja. Reglas de Impeccable: sin barras laterales, sin glifos como íconos,
 // una sola familia de texto + una de titulares, sombras suaves.
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
@@ -9,8 +10,9 @@ const C = JSON.parse(fs.readFileSync(cfgPath, 'utf8')), ROOT = path.resolve(__di
 const url = p => 'file://' + path.resolve(p);
 const img = n => url(path.join(imgDir, n));
 const check = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const contacto = [C.remitente, C.telefono, C.correo].filter(Boolean).join(' · ');
 const money = n => '$' + n.toLocaleString('en-US');
-const html = `<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><style>
+const html = `<!DOCTYPE html><html lang="${C.lang || 'es'}"><head><meta charset="utf-8"><style>
 @font-face{font-family:Anton;src:url(${url(ROOT + '/engine3d/fonts/Anton.woff2')})}
 @font-face{font-family:Inter;font-weight:400;src:url(file:///usr/share/fonts/opentype/inter/Inter-Regular.otf)}
 @font-face{font-family:Inter;font-weight:600;src:url(file:///usr/share/fonts/opentype/inter/Inter-SemiBold.otf)}
@@ -55,7 +57,65 @@ ol li{margin:.03in 0}
 .cta b{font-size:13pt}
 .btn{background:#ff7a1a;color:#1a0d03;font-weight:800;border-radius:999px;padding:.11in .26in;font-size:11pt;white-space:nowrap}
 </style></head><body>
-<section class="page">
+${C.lang === 'en' ? `<section class="page">
+  <div class="hero">
+    <div class="brand"><span>PROFESSIONAL VIDEO PROPOSAL</span><span>${C.fecha}</span></div>
+    <h1>Videos that show<br>the quality of <em>your shop</em></h1>
+    <p class="lead">${C.cliente === "your company" ? "Hydraulic cylinder" : "For " + C.cliente + ": hydraulic cylinder"} repair and maintenance videos, ready for social media, your website and Google.</p>
+  </div>
+  <div class="samples">
+    <figure><img src="${img('anim0.jpg')}"><figcaption><b>Sample 1 · 3D animation</b>Inside the cylinder: barrel, rod, piston, seals and oil.</figcaption></figure>
+    <figure><img src="${img('anim1.jpg')}"><figcaption><b>Repair process</b>Disassembly, inspection, polish and chrome, new seals and pressure test.</figcaption></figure>
+    <figure><img src="${img(fs.existsSync(path.join(imgDir, 'reel.jpg')) ? 'reel.jpg' : 'anim2.jpg')}"><figcaption><b>Sample 2 · Before and after reel</b>Built from videos of your own shop, shot on a phone.</figcaption></figure>
+  </div>
+  <div class="body two">
+    <div><h2>Why video</h2>
+      <p>Customers who need a cylinder repaired choose the shop they trust. A video of the cylinder <b>before and after</b> proves the quality of your work better than a text ad.</p>
+      <p>Few shops in this industry post videos, so your company stands out from the first month.</p></div>
+    <div><h2>What every video includes</h2>
+      <ul class="ck">
+        <li>${check}<span>Your logo, colors, phone number and a “Get a quote” call to action.</span></li>
+        <li>${check}<span>Animated captions in English; Spanish version optional.</span></li>
+        <li>${check}<span>Original music, with no copyright issues.</span></li>
+        <li>${check}<span>Vertical format for Instagram, Facebook and TikTok, and horizontal for your website and YouTube.</span></li>
+      </ul></div>
+  </div>
+  <div class="foot"><span>${contacto}</span><span>1 / 2</span></div>
+</section>
+<section class="page"><style>.offer{margin-top:.35in}.cta{margin-top:.2in}th{white-space:nowrap}</style>
+  <div class="offer">
+    <div class="price">${money(C.precio_inicio)}<small>first month · regular price <s>${money(C.precio_normal)}</s><br>no long-term contract</small></div>
+    <div><h3>Starter offer</h3>
+      <ul class="ck">
+        <li>${check}<span>4 short reels of 15 to 30 seconds: before and after, repair process and maintenance tips.</span></li>
+        <li>${check}<span>Full editing, your brand on every video, delivered ready to post.</span></li>
+        <li>${check}<span>Up to 2 rounds of changes per video.</span></li>
+      </ul>
+      <div class="bonus"><b>Bonus:</b> the 3D cylinder animation, customized with your logo and contact info ($500 value), if you confirm by ${C.valida_hasta}.</div></div>
+  </div>
+  <div class="body">
+    <h2>Monthly plans after the first month</h2>
+    <table><thead><tr><th>Plan</th><th>Per month</th><th>Includes</th></tr></thead><tbody>
+      ${C.planes.map(([n, p, d]) => `<tr><td class="n">${n}</td><td class="p">${money(p)}</td><td>${d}</td></tr>`).join('')}
+    </tbody></table>
+    <p class="extras">Optional extras: ${C.extras}.</p>
+    <div class="two">
+      <div><h2>How we work</h2><ol>
+        <li>Your shop records short clips on a phone: the cylinder when it arrives, the process and the result.</li>
+        <li>You send them by WhatsApp or a shared folder.</li>
+        <li>We edit: cuts, captions, music, logo and formats.</li>
+        <li>We deliver in 3 to 5 business days, ready to post.</li></ol></div>
+      <div><h2>Terms</h2><ul class="ck">
+        <li>${check}<span>50% at the start of the month and 50% on delivery. Cancel with 15 days’ notice.</span></li>
+        <li>${check}<span>The videos belong to your company and you can use them anywhere.</span></li>
+        <li>${check}<span>Your footage stays private. It is only shown in a portfolio with your written permission.</span></li>
+        <li>${check}<span>Does not include posting to your accounts or the cost of paid ads.</span></li></ul></div>
+    </div>
+  </div>
+  <div class="cta"><div><b>To get started:</b> your approval, your logo and your first shop clips.<br><span style="color:#55606b">${contacto}</span></div><span class="btn">We start Monday</span></div>
+  <div class="foot"><span>Proposal valid until ${C.valida_hasta}</span><span>2 / 2</span></div>
+</section>
+` : `<section class="page">
   <div class="hero">
     <div class="brand"><span>PROPUESTA DE VIDEO PROFESIONAL</span><span>${C.fecha}</span></div>
     <h1>Videos que muestran<br>la calidad de <em>su taller</em></h1>
@@ -78,7 +138,7 @@ ol li{margin:.03in 0}
         <li>${check}<span>Formato vertical para Instagram, Facebook y TikTok, y horizontal para web y YouTube.</span></li>
       </ul></div>
   </div>
-  <div class="foot"><span>${C.remitente} · ${C.telefono}${C.correo ? ' · ' + C.correo : ''}</span><span>1 / 2</span></div>
+  <div class="foot"><span>${contacto}</span><span>1 / 2</span></div>
 </section>
 <section class="page">
   <div class="offer">
@@ -110,9 +170,9 @@ ol li{margin:.03in 0}
         <li>${check}<span>No incluye publicar en sus redes ni el costo de anuncios pagados.</span></li></ul></div>
     </div>
   </div>
-  <div class="cta"><div><b>Para empezar:</b> su confirmación, su logo y los primeros clips del taller.<br><span style="color:#55606b">${C.remitente} · ${C.telefono}${C.correo ? ' · ' + C.correo : ''}</span></div><span class="btn">Empezamos el lunes</span></div>
+  <div class="cta"><div><b>Para empezar:</b> su confirmación, su logo y los primeros clips del taller.<br><span style="color:#55606b">${contacto}</span></div><span class="btn">Empezamos el lunes</span></div>
   <div class="foot"><span>Propuesta válida hasta el ${C.valida_hasta}</span><span>2 / 2</span></div>
-</section></body></html>`;
+</section>`}</body></html>`;
 (async () => {
   const tmp = path.join(path.dirname(outPdf), '.propuesta.html'); fs.writeFileSync(tmp, html);
   const b = await chromium.launch(); const p = await b.newPage(); await p.goto('file://' + path.resolve(tmp)); await p.evaluate(() => document.fonts.ready);

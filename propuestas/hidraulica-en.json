@@ -1,0 +1,29 @@
+{
+  "cliente": "[Company name]",
+  "remitente": "[YOUR NAME]",
+  "telefono": "[YOUR PHONE]",
+  "correo": "",
+  "fecha": "December 14, 2026",
+  "valida_hasta": "December 21, 2026",
+  "precio_inicio": 350,
+  "precio_normal": 500,
+  "planes": [
+    [
+      "Basic",
+      450,
+      "4 reels per month"
+    ],
+    [
+      "Growth",
+      750,
+      "8 reels + 1 long video about your company or a service"
+    ],
+    [
+      "Complete",
+      1100,
+      "12 reels + 1 long video + English and Spanish versions + 1 new 3D animation every 3 months"
+    ]
+  ],
+  "extras": "On-site filming visit at your shop $120 · Additional 3D animation $500 · Spanish version of a video $40",
+  "lang": "en"
+}

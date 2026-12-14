@@ -19,6 +19,7 @@ VOCES = {
     'es-DO': 'es-DO-EmilioNeural', 'es-CU': 'es-CU-ManuelNeural', 'es-PR': 'es-PR-VictorNeural',
     'es-ES': 'es-ES-AlvaroNeural', 'es-US': 'es-US-AlonsoNeural',
     'it-IT': 'it-IT-GiuseppeMultilingualNeural',   # italiano hablando español: acento del chef
+    'en-US': 'en-US-AndrewNeural',                 # inglés (clientes de EE. UU.)
 }
 ACENTO = recipe.get('acento', 'es-US')
 AZ_KEY = os.environ.get('AZURE_SPEECH_KEY'); AZ_REGION = os.environ.get('AZURE_SPEECH_REGION', 'eastus')

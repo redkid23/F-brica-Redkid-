@@ -17,7 +17,8 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { gsap } from 'gsap';
 const Q = new URLSearchParams(location.search), LIMPIO = Q.get('limpio') === '1', T0 = Number(Q.get('t0') || 0);
-const GUION = await (await fetch('ordenes/cilindro-hidraulico.json')).json();
+const EN = Q.get('lang') === 'en', tr = (es, en) => EN ? en : es;   // ?lang=en → versión en inglés para clientes de EE. UU.
+const GUION = await (await fetch(EN ? 'ordenes/cilindro-hidraulico-en.json' : 'ordenes/cilindro-hidraulico.json')).json();
 await Promise.all(['80px Anton', '600 40px "IBM Plex Mono"', '40px "Archivo Black"'].map(f => document.fonts.load(f)));
 
 const W = 1080, H = 1920, NAR = '#ff7a1a', AZUL = '#4b6a84', ROJO = '#e5322d', TINTA = '#f2f2ee';
@@ -240,7 +241,7 @@ function iconCheck(cx, cy, s, col) { o2.save(); o2.strokeStyle = col; o2.lineWid
 function iconCross(cx, cy, s, col) { o2.save(); o2.strokeStyle = col; o2.lineWidth = s * .16; o2.lineCap = 'round'; o2.beginPath(); o2.moveTo(cx - s * .3, cy - s * .3); o2.lineTo(cx + s * .3, cy + s * .3); o2.moveTo(cx + s * .3, cy - s * .3); o2.lineTo(cx - s * .3, cy + s * .3); o2.stroke(); o2.restore(); }
 function iconDrop(cx, cy, s, col) { o2.save(); o2.fillStyle = col; o2.beginPath(); o2.moveTo(cx, cy - s * .55); o2.bezierCurveTo(cx + s * .45, cy - s * .05, cx + s * .4, cy + s * .45, cx, cy + s * .45); o2.bezierCurveTo(cx - s * .4, cy + s * .45, cx - s * .45, cy - s * .05, cx, cy - s * .55); o2.fill(); o2.restore(); }
 const KEY = new Set(GUION.palabras.map(w => w.toLowerCase()));
-const PASOS = { desarmado: ['1', 'DESARMADO'], inspeccion: ['2', 'INSPECCIÓN'], pulido: ['3', 'PULIDO Y CROMADO'], sellos: ['4', 'SELLOS NUEVOS'], prueba: ['5', 'ARMADO Y PRUEBA'] };
+const PASOS = { desarmado: ['1', tr('DESARMADO', 'DISASSEMBLY')], inspeccion: ['2', tr('INSPECCIÓN', 'INSPECTION')], pulido: ['3', tr('PULIDO Y CROMADO', 'POLISH & CHROME')], sellos: ['4', tr('SELLOS NUEVOS', 'NEW SEALS')], prueba: ['5', tr('ARMADO Y PRUEBA', 'ASSEMBLY & TEST')] };
 function label(p3, text, sub, side, a) { if (a <= 0) return; const [x, y] = proj(p3);
   o2.font = `44px ${SANS}`; const w = Math.max(o2.measureText(text).width, 140) + 48;
   let bx = side > 0 ? x + 120 : x - 120 - w; bx = clamp(bx, 40, SAFE_R - w); const by = y - 92, lx = side > 0 ? bx : bx + w;
@@ -248,28 +249,28 @@ function label(p3, text, sub, side, a) { if (a <= 0) return; const [x, y] = proj
   o2.strokeStyle = NAR; o2.lineWidth = 4; o2.beginPath(); o2.moveTo(x, y); o2.lineTo(x + (lx - x) * e, y + (by + 44 - y) * e); o2.stroke();
   o2.beginPath(); o2.arc(x, y, 9, 0, 7); o2.fillStyle = NAR; o2.fill(); o2.restore();
   reveal(prog(a, .25, 1), bx, by, w, 88, () => { panel(bx, by, w, 88, { border: 'rgba(255,122,26,.75)', r: 14 });
-    txt(text, bx + 24, by + 48, `44px ${SANS}`, TINTA); txt(sub, bx + 24, by + 74, `20px ${SANS}`, '#9fb4c6'); }); }
+    txt(text, bx + 24, by + (sub ? 48 : 60), `44px ${SANS}`, TINTA); if (sub) txt(sub, bx + 24, by + 74, `20px ${SANS}`, '#9fb4c6'); }); }
 function overlay(t, name, u, D) {
   const vg = o2.createRadialGradient(W / 2, H * .45, H * .3, W / 2, H * .45, H * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); o2.fillStyle = vg; o2.fillRect(0, 0, W, H);
   o2.fillStyle = 'rgba(255,255,255,.12)'; o2.fillRect(0, 0, W, 10); o2.fillStyle = NAR; o2.fillRect(0, 0, W * clamp(t / GUION.total), 10);
-  txt('MUESTRA', SAFE_R, 72, `24px ${SANS}`, 'rgba(255,255,255,.45)', 'right');
+  txt(tr('MUESTRA', 'SAMPLE'), SAFE_R, 72, `24px ${SANS}`, 'rgba(255,255,255,.45)', 'right');
   if (name === 'gancho') {
-    reveal(prog(u, .1, .8), 60, 190, 960, 300, () => { txt('¿TU CILINDRO', W / 2, 300, `128px ${DISP}`, TINTA, 'center'); txt('PIERDE ACEITE?', W / 2, 440, `128px ${DISP}`, NAR, 'center'); });
-    reveal(prog(u, 1.0, 1.6), 360, 1150, 360, 84, () => { pill(360, 1150, 360, 84, ROJO, 42); iconDrop(425, 1193, 44, '#fff'); txt('FUGA', 560, 1212, `54px ${SANS}`, '#fff', 'center'); }); }
-  if (name === 'partes') { const L = [[V(-RO + BARREL.position.x, -.02, 0), 'BARRIL', 'barrel', -1, 1.6], [V(.03, ROD.position.y + 1.0, 0), 'VÁSTAGO', 'chrome rod', 1, 2.0], [V(.1, ROD.position.y, 0), 'PISTÓN', 'piston', 1, 2.4], [V(.06, TOP + .12, 0), 'SELLOS', 'seals', 1, 2.8], [V(-.09, .3, 0), 'ACEITE', 'hydraulic oil', -1, 3.2]];
+    reveal(prog(u, .1, .8), 60, 190, 960, 300, () => { txt(tr('¿TU CILINDRO', 'IS YOUR CYLINDER'), W / 2, 300, `${EN ? 118 : 128}px ${DISP}`, TINTA, 'center'); txt(tr('PIERDE ACEITE?', 'LEAKING OIL?'), W / 2, 440, `${EN ? 118 : 128}px ${DISP}`, NAR, 'center'); });
+    reveal(prog(u, 1.0, 1.6), 360, 1150, 360, 84, () => { pill(360, 1150, 360, 84, ROJO, 42); iconDrop(425, 1193, 44, '#fff'); txt(tr('FUGA', 'LEAK'), 560, 1212, `54px ${SANS}`, '#fff', 'center'); }); }
+  if (name === 'partes') { const L = [[V(-RO + BARREL.position.x, -.02, 0), tr('BARRIL', 'BARREL'), tr('barrel', ''), -1, 1.6], [V(.03, ROD.position.y + 1.0, 0), tr('VÁSTAGO', 'CHROME ROD'), tr('chrome rod', ''), 1, 2.0], [V(.1, ROD.position.y, 0), tr('PISTÓN', 'PISTON'), tr('piston', ''), 1, 2.4], [V(.06, TOP + .12, 0), tr('SELLOS', 'SEALS'), tr('seals', ''), 1, 2.8], [V(-.09, .3, 0), tr('ACEITE', 'HYDRAULIC OIL'), tr('hydraulic oil', ''), -1, 3.2]];
     L.forEach(([p, a, b, s, t0]) => label(p, a, b, s, prog(u, t0, t0 + .55))); }
   if (name === 'falla') reveal(prog(u, .2, .9), 90, 960, 870, 230, () => {
     panel(90, 960, 870, 230, { border: 'rgba(229,50,45,.85)' });
-    txt('VÁSTAGO RAYADO', 130, 1028, `56px ${SANS}`, TINTA); txt('→ SELLOS DAÑADOS', 130, 1096, `48px ${SANS}`, '#9fb4c6'); txt('→ FUGA', 130, 1162, `48px ${SANS}`, ROJO); });
+    txt(tr('VÁSTAGO RAYADO', 'SCRATCHED ROD'), 130, 1028, `56px ${SANS}`, TINTA); txt(tr('→ SELLOS DAÑADOS', '→ DAMAGED SEALS'), 130, 1096, `48px ${SANS}`, '#9fb4c6'); txt(tr('→ FUGA', '→ LEAK'), 130, 1162, `48px ${SANS}`, ROJO); });
   if (PASOS[name]) { const [n, s] = PASOS[name];
     reveal(prog(u, 0, .7), 50, 130, 900, 150, () => { pill(50, 130, 140, 140, NAR, 22); txt(n, 120, 243, `104px ${DISP}`, '#1a0d03', 'center');
       txt(s, 222, 240, `86px ${DISP}`, TINTA); }); }
-  if (name === 'inspeccion') { const rows = [['Ø VÁSTAGO', '50.00 mm', true, .8], ['RAYÓN', '0.30 mm', false, 1.8], ['SELLOS', 'DESGASTADOS', false, 2.6]];
+  if (name === 'inspeccion') { const rows = EN ? [['Ø ROD', '2.000 in', true, .8], ['SCRATCH DEPTH', '0.012 in', false, 1.8], ['SEALS', 'WORN', false, 2.6]] : [['Ø VÁSTAGO', '50.00 mm', true, .8], ['RAYÓN', '0.30 mm', false, 1.8], ['SELLOS', 'DESGASTADOS', false, 2.6]];
     rows.forEach(([a, b, ok, t0], i) => { const y = 950 + i * 98;
       reveal(prog(u, t0, t0 + .6), 70, y, SAFE_R - 70, 84, () => { panel(70, y, SAFE_R - 70, 84, { border: ok ? 'rgba(255,255,255,.14)' : 'rgba(229,50,45,.6)', r: 14 });
         txt(a, 100, y + 54, `30px ${SANS}`, '#9fb4c6'); txt(b, SAFE_R - 100, y + 54, /\d/.test(b) ? MONO.replace('{s}', 36) : `30px ${SANS}`, ok ? TINTA : ROJO, 'right');
         (ok ? iconCheck : iconCross)(SAFE_R - 46, y + 42, 36, ok ? NAR : ROJO); }); }); }
-  if (name === 'pulido') reveal(prog(u, 2.4, 3.0), 260, 1130, 560, 100, () => { pill(260, 1130, 560, 100, NAR, 50); iconCheck(330, 1180, 46, '#1a0d03'); txt('COMO NUEVO', 570, 1201, `56px ${SANS}`, '#1a0d03', 'center'); });
+  if (name === 'pulido') reveal(prog(u, 2.4, 3.0), 260, 1130, 560, 100, () => { pill(260, 1130, 560, 100, NAR, 50); iconCheck(330, 1180, 46, '#1a0d03'); txt(tr('COMO NUEVO', 'LIKE NEW'), 570, 1201, `56px ${SANS}`, '#1a0d03', 'center'); });
   if (name === 'prueba' && u > 2.3) gauge(prog(u, 2.4, 3.6), u);
   if (name === 'final') finalCard(u);
   captions(t);
@@ -282,14 +283,14 @@ function gauge(q, u) { const cx = W / 2, cy = 1080, R = 150, a0 = Math.PI * .75,
     const an = a0 + (a1 - a0) * p; o2.strokeStyle = TINTA; o2.lineWidth = 7; o2.beginPath(); o2.moveTo(cx, cy); o2.lineTo(cx + Math.cos(an) * (R - 34), cy + Math.sin(an) * (R - 34)); o2.stroke();
     o2.beginPath(); o2.arc(cx, cy, 13, 0, 7); o2.fillStyle = TINTA; o2.fill(); o2.restore();
     txt(String(Math.round(p / .86 * 3000)), cx, cy + 96, MONO.replace('{s}', 64), TINTA, 'center'); txt('PSI', cx, cy + 136, `26px ${SANS}`, '#9fb4c6', 'center'); });
-  reveal(prog(u, 3.6, 4.1), cx - 270, cy - 330, 540, 100, () => { pill(cx - 270, cy - 330, 540, 100, NAR, 50); iconCheck(cx - 210, cy - 280, 46, '#1a0d03'); txt('CERO FUGAS', cx + 30, cy - 259, `56px ${SANS}`, '#1a0d03', 'center'); }); }
+  reveal(prog(u, 3.6, 4.1), cx - 270, cy - 330, 540, 100, () => { pill(cx - 270, cy - 330, 540, 100, NAR, 50); iconCheck(cx - 210, cy - 280, 46, '#1a0d03'); txt(tr('CERO FUGAS', 'ZERO LEAKS'), cx + 30, cy - 259, `56px ${SANS}`, '#1a0d03', 'center'); }); }
 function finalCard(u) {
   const a = easeOut(prog(u, 0, .8)); o2.save(); o2.globalAlpha = a * .6; o2.fillStyle = '#0b0d10'; o2.fillRect(0, 0, W, 560); o2.fillRect(0, 1020, W, 900); o2.restore();
-  reveal(prog(u, .1, .9), 60, 150, 960, 330, () => { txt('REPARACIÓN Y', W / 2, 250, `104px ${DISP}`, TINTA, 'center'); txt('MANTENIMIENTO', W / 2, 370, `104px ${DISP}`, TINTA, 'center'); txt('DE CILINDROS HIDRÁULICOS', W / 2, 455, `62px ${DISP}`, NAR, 'center'); });
+  reveal(prog(u, .1, .9), 60, 150, 960, 330, () => { txt(tr('REPARACIÓN Y', 'REPAIR &'), W / 2, 250, `104px ${DISP}`, TINTA, 'center'); txt(tr('MANTENIMIENTO', 'MAINTENANCE'), W / 2, 370, `104px ${DISP}`, TINTA, 'center'); txt(tr('DE CILINDROS HIDRÁULICOS', 'FOR HYDRAULIC CYLINDERS'), W / 2, 455, `62px ${DISP}`, NAR, 'center'); });
   reveal(prog(u, .7, 1.4), 270, 1080, 540, 150, () => { o2.save(); o2.setLineDash([16, 12]); o2.strokeStyle = 'rgba(255,255,255,.55)'; o2.lineWidth = 3; o2.beginPath(); o2.roundRect(270, 1080, 540, 150, 20); o2.stroke(); o2.restore();
-    txt('TU LOGO AQUÍ', W / 2, 1160, `50px ${SANS}`, 'rgba(255,255,255,.85)', 'center'); txt('NOMBRE DE LA EMPRESA', W / 2, 1200, `24px ${SANS}`, '#9fb4c6', 'center'); });
-  reveal(prog(u, 1.2, 1.9), 240, 1280, 600, 110, () => { pill(240, 1280, 600, 110, NAR, 55); txt('COTIZA HOY', W / 2, 1357, `62px ${SANS}`, '#1a0d03', 'center'); });
-  reveal(prog(u, 1.5, 2.2), 140, 1420, 800, 60, () => txt('(000) 000-0000  ·  tuempresa.com', W / 2, 1462, `36px ${SANS}`, '#c8d4de', 'center'));
+    txt(tr('TU LOGO AQUÍ', 'YOUR LOGO HERE'), W / 2, 1160, `50px ${SANS}`, 'rgba(255,255,255,.85)', 'center'); txt(tr('NOMBRE DE LA EMPRESA', 'COMPANY NAME'), W / 2, 1200, `24px ${SANS}`, '#9fb4c6', 'center'); });
+  reveal(prog(u, 1.2, 1.9), 240, 1280, 600, 110, () => { pill(240, 1280, 600, 110, NAR, 55); txt(tr('COTIZA HOY', 'GET A QUOTE'), W / 2, 1357, `62px ${SANS}`, '#1a0d03', 'center'); });
+  reveal(prog(u, 1.5, 2.2), 140, 1420, 800, 60, () => txt(tr('(000) 000-0000  ·  tuempresa.com', '(000) 000-0000  ·  yourcompany.com'), W / 2, 1462, `36px ${SANS}`, '#c8d4de', 'center'));
 }
 function captions(t) {
   if (shotAt(t)[0] === 'final') return;
@@ -298,7 +299,7 @@ function captions(t) {
   const F = `56px ${SANS}`; o2.font = F; const lines = []; let line = []; for (const w of words) { const test = [...line, w].join(' '); if (o2.measureText(test).width > 820 && line.length) { lines.push(line); line = [w]; } else line.push(w); } lines.push(line);
   const y0 = CAP_Y - (lines.length > 2 ? 36 : 0); let idx = 0; const cx = (40 + SAFE_R) / 2 + 20;
   lines.forEach((ln, li) => { o2.font = F; const full = ln.join(' '); let x = cx - o2.measureText(full).width / 2; const y = y0 + li * 72;
-    ln.forEach(w => { o2.font = F; const ww = o2.measureText(w).width, clean = w.toLowerCase().replace(/[^a-záéíóúñü]/g, ''), isK = KEY.has(clean), on = idx === cur;
+    ln.forEach(w => { o2.font = F; const ww = o2.measureText(w).width, clean = w.toLowerCase().replace(/[^a-záéíóúñü]/g, '').replace(/^it$/, ''), isK = KEY.has(clean), on = idx === cur;
       if (on) { o2.save(); o2.beginPath(); o2.roundRect(x - 10, y - 54, ww + 20, 70, 12); o2.fillStyle = isK ? NAR : AZUL; o2.fill(); o2.restore(); }
       txt(w, x, y, F, on ? (isK ? '#1a0d03' : '#fff') : (isK ? NAR : '#fff'), 'left', on ? 0 : 10); x += ww + o2.measureText(' ').width; idx++; }); });
 }
