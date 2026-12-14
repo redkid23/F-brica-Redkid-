@@ -1,0 +1,12 @@
+{
+  "cliente": "[Nombre de la empresa]",
+  "remitente": "[Tu nombre]",
+  "telefono": "[Tu teléfono]",
+  "correo": "",
+  "fecha": "14 de diciembre de 2026",
+  "valida_hasta": "21 de diciembre de 2026",
+  "precio_inicio": 350,
+  "precio_normal": 500,
+  "planes": [["Básico", 450, "4 reels al mes"], ["Crecimiento", 750, "8 reels + 1 video largo de la empresa o de un servicio"], ["Completo", 1100, "12 reels + 1 video largo + versiones en inglés y español + 1 animación 3D nueva cada 3 meses"]],
+  "extras": "Visita para grabar en el taller $120 · Animación 3D adicional $500 · Versión en inglés de un video $40"
+}
