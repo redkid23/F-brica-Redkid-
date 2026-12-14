@@ -206,7 +206,7 @@ def destello(f, pos, energia=250, color=NAR, dur=8):
 def luz(nombre, loc, size, energia, color='#ffffff', mira=(0, 0, 0), sy=None, tipo='AREA'):
     d = bpy.data.lights.new(nombre, tipo); d.energy = energia; d.color = srgb(color)
     if tipo == 'AREA': d.shape = 'RECTANGLE'; d.size = size; d.size_y = sy or size
-    o = bpy.data.objects.new(nombre, d); bpy.context.scene.collection.objects.link(o); o.location = loc
+    o = bpy.data.objects.new(nombre, d); bpy.context.scene.collection.objects.link(o); o.location = loc; o.visible_camera = False   # la cámara no ve la lámpara
     t = o.constraints.new('TRACK_TO'); m = bpy.data.objects.new(nombre + '_m', None); bpy.context.scene.collection.objects.link(m); m.location = mira; t.target = m
     return o
 def estudio(piso_z=-2.92, brillo_fondo=.32, luces=True, piso=True):
