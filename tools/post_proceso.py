@@ -23,12 +23,19 @@ CLAVE = set(GUION['palabras'])
 def ease(x): x = min(1, max(0, x)); return 1 - 2 ** (-10 * x) if x < 1 else 1
 def io(x): x = min(1, max(0, x)); return 4 * x ** 3 if x < .5 else 1 - (-2 * x + 2) ** 3 / 2
 
+DEMO = '--demo' in sys.argv          # avance: si falta un cuadro final, usa el cuadro de prueba más cercano
+def _cercano(nombre, k):
+    ruta = os.path.join(D, nombre, f'f_{k:04d}.jpg')
+    if os.path.exists(ruta) or not DEMO: return ruta
+    cand = [(abs(int(f[2:6]) - k), c, f) for c in (nombre, nombre + '-prueba') if os.path.isdir(os.path.join(D, c)) for f in os.listdir(os.path.join(D, c)) if f.startswith('f_')]
+    if cand: _, c, f = min(cand); return os.path.join(D, c, f)
+    return ruta
 def fuente(i):
     """Cuadro global i → (imagen de escena, zoom extra en la pausa final)."""
     for nombre, n in ESC:
-        if i < n: return os.path.join(D, nombre, f'f_{i + 1:04d}.jpg'), 0
+        if i < n: return _cercano(nombre, i + 1), 0
         i -= n
-    return os.path.join(D, 'armado_prueba', 'f_0270.jpg'), i / HOLD
+    return _cercano('armado_prueba', 270), i / HOLD
 
 def texto(img, s, xy, fnt, col, a=1., anchor='la', sombra=True):
     if a <= 0: return
