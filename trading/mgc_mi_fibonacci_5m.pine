@@ -43,9 +43,9 @@ contracts   = input.int(1, "Contratos MGC", minval = 1, group = grpX)
 maxRisk     = input.float(0, "Riesgo máximo por operación ($) · 0 = sin límite", group = grpX)
 
 grpV = "Pantalla"
-panelPos = input.string("Centro a la derecha", "Posición del panel de resultados", options = ["Arriba a la izquierda", "Arriba a la derecha", "Centro a la izquierda", "Centro a la derecha", "Abajo a la izquierda", "Abajo a la derecha"], group = grpV)
-planPos  = input.string("Arriba al centro", "Posición de 'qué hacer ahora'", options = ["Abajo al centro", "Arriba al centro", "Abajo a la izquierda", "Abajo a la derecha"], group = grpV)
-txtSize  = input.string("Normal", "Tamaño del texto", options = ["Pequeño", "Normal", "Grande"], group = grpV)
+panelPos = input.string("Abajo a la izquierda", "Posición del panel de resultados", options = ["Arriba a la izquierda", "Arriba a la derecha", "Centro a la izquierda", "Centro a la derecha", "Abajo a la izquierda", "Abajo a la derecha"], group = grpV)
+planPos  = input.string("Abajo a la derecha", "Posición de 'qué hacer ahora'", options = ["Abajo al centro", "Arriba al centro", "Abajo a la izquierda", "Abajo a la derecha"], group = grpV)
+txtSize  = input.string("Pequeño", "Tamaño del texto", options = ["Pequeño", "Normal", "Grande"], group = grpV)
 showLbl  = input.bool(true, "Mostrar también el resumen junto a la última vela", group = grpV)
 posOf(x) => x == "Arriba a la izquierda" ? position.top_left : x == "Arriba a la derecha" ? position.top_right : x == "Centro a la izquierda" ? position.middle_left : x == "Centro a la derecha" ? position.middle_right : x == "Abajo a la izquierda" ? position.bottom_left : x == "Abajo a la derecha" ? position.bottom_right : x == "Arriba al centro" ? position.top_center : position.bottom_center
 tSz = txtSize == "Pequeño" ? size.small : txtSize == "Grande" ? size.large : size.normal
