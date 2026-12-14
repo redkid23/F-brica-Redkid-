@@ -3,3 +3,4 @@ out/
 Fabrica-RedKid-backup.zip
 tools/voz/
 engine3d/node_modules/
+__pycache__/
