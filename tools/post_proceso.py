@@ -7,7 +7,8 @@ from PIL import Image, ImageDraw, ImageFont, ImageFilter
 D, SAL = sys.argv[1], sys.argv[2]; MUESTRA = '--muestra' in sys.argv
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 W, H, FPS = 1080, 1920, 30
-ESC = [('fuga_desarmado', 225), ('inspeccion_brunido', 240), ('cromo_sellos', 225), ('armado_prueba', 270)]
+# --paseo: un solo recorrido continuo (tools/taller3d/paseo.py, 960 cuadros, mismas duraciones por estación)
+ESC = [('paseo', 960)] if '--paseo' in sys.argv else [('fuga_desarmado', 225), ('inspeccion_brunido', 240), ('cromo_sellos', 225), ('armado_prueba', 270)]
 HOLD = 75                                           # 2.5 s más sobre el último cuadro (tarjeta final)
 NF = sum(n for _, n in ESC) + HOLD
 def opt(k, d): return float(sys.argv[sys.argv.index(k) + 1]) if k in sys.argv else d
@@ -20,6 +21,9 @@ NAR, TINTA, GRIS, ROJO = (255, 122, 26), (242, 242, 238), (159, 180, 198), (229,
 GUION = json.load(open(os.path.join(RAIZ, 'engine3d', 'ordenes', 'proceso-cilindro-en.json')))
 TIEMPOS = json.load(open(os.path.join(D, 'tiempos-en.json')))
 CLAVE = set(GUION['palabras'])
+# --cliente datos.json: tarjeta final con el nombre, teléfono y colores del cliente (el archivo vive en out/, fuera de git)
+CLI = json.load(open(sys.argv[sys.argv.index('--cliente') + 1])) if '--cliente' in sys.argv else None
+def hexrgb(h): h = h.lstrip('#'); return tuple(int(h[k:k + 2], 16) for k in (0, 2, 4))
 def ease(x): x = min(1, max(0, x)); return 1 - 2 ** (-10 * x) if x < 1 else 1
 def io(x): x = min(1, max(0, x)); return 4 * x ** 3 if x < .5 else 1 - (-2 * x + 2) ** 3 / 2
 
@@ -35,7 +39,7 @@ def fuente(i):
     for nombre, n in ESC:
         if i < n: return _cercano(nombre, i + 1), 0
         i -= n
-    return _cercano('armado_prueba', 270), i / HOLD
+    return _cercano(*ESC[-1]), i / HOLD
 
 def texto(img, s, xy, fnt, col, a=1., anchor='la', sombra=True):
     if a <= 0: return
@@ -113,7 +117,8 @@ def cuadro(i):
             check(b, W // 2 - 140, 565, 40, (26, 13, 3), q2); texto(b, 'ZERO LEAKS', (W // 2 + 20, 565), F(BLACK, 42), (26, 13, 3), q2, 'mm', False)
     if t < 30.8: subtitulos(b, t)
     # tarjeta final
-    if t >= 30.9:
+    if t >= 30.9 and CLI: tarjeta_cliente(b, t)
+    elif t >= 30.9:
         q = ease((t - 30.9) / .7); b.alpha_composite(Image.new('RGBA', (W, H), (12, 14, 18, int(150 * q))))
         q1 = ease((t - 30.9) / .6); dy = (1 - q1) * 40
         texto(b, 'HYDRAULIC CYLINDER', (W // 2 - 20, 150 + dy), F(ANTON, 96), TINTA, q1, 'ma')
@@ -127,6 +132,25 @@ def cuadro(i):
         texto(b, '(000) 000-0000  ·  yourcompany.com', (W // 2 - 20, 1460 + dy), F(SEMI, 34), GRIS, q3, 'mm', False)
     if MUESTRA: texto(b, 'SAMPLE', (W - 160, 70), F(SEMI, 26), (200, 200, 200), .5, 'ra', False)
     return b.convert('RGB')
+
+def tarjeta_cliente(b, t):
+    """60 café oscuro de la marca, 30 verde menta, 10 verde lima (regla 60-30-10 con sus colores)."""
+    c = CLI['colores']; FON, MEN, LIM = hexrgb(c['fondo_cafe_oscuro']), hexrgb(c['verde_menta']), hexrgb(c['verde_lima'])
+    q = ease((t - 30.9) / .7); b.alpha_composite(Image.new('RGBA', (W, H), (*FON, int(205 * q))))
+    cx = W // 2 - 20
+    q1 = ease((t - 30.9) / .6); dy = (1 - q1) * 40
+    texto(b, 'HYDRAULIC CYLINDER', (cx, 150 + dy), F(ANTON, 92), TINTA, q1, 'ma')
+    texto(b, 'REPAIR & REBUILD', (cx, 255 + dy), F(ANTON, 92), LIM, q1, 'ma')
+    q2 = ease((t - 31.3) / .6); dy = (1 - q2) * 40
+    for k, pal in enumerate(CLI['empresa'].split()):
+        texto(b, pal, (cx, 880 + k * 104 + dy), F(ANTON, 96), MEN, q2, 'mm')
+    caja(b, (cx - 150, 1158 + dy, cx + 150, 1162 + dy), 2, fill=(*LIM, 255), a=q2)
+    texto(b, '& FORKLIFT MAINTENANCE', (cx, 1205 + dy), F(SEMI, 32), TINTA, q2, 'mm', False)
+    q3 = ease((t - 31.8) / .6); dy = (1 - q3) * 40
+    caja(b, (cx - 220, 1262 + dy, cx + 220, 1362 + dy), 50, fill=(*LIM, 255), a=q3)
+    texto(b, 'GET A QUOTE', (cx, 1312 + dy), F(BLACK, 46), (30, 26, 22), q3, 'mm', False)
+    texto(b, 'Office ' + CLI['telefonos']['office'], (cx, 1425 + dy), F(BLACK, 40), TINTA, q3, 'mm', False)
+    texto(b, CLI['email'], (cx, 1482 + dy), F(SEMI, 30), MEN, q3, 'mm', False)
 
 if __name__ == '__main__':
     if SAL.endswith('.jpg'):                           # revisión rápida: --desde = segundo del cuadro
