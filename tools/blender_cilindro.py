@@ -32,7 +32,16 @@ def srgb(h):
 CROMO = mat('cromo', srgb('#f2f4f6'), 1, .04)
 ACERO = mat('acero', srgb('#9aa2aa'), 1, .22)
 OSCURO = mat('acero_oscuro', srgb('#3a4048'), 1, .35)
+CEPILLADO = mat('cepillado', srgb('#c9ced3'), .6, .45)
 PINTURA = mat('pintura', srgb('#4b6a84'), .1, .3, coat=1)
+def textura(m, escala=60, fuerza=.04, rug=(.22, .42)):
+    nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    n = nt.nodes.new('ShaderNodeTexNoise'); n.inputs['Scale'].default_value = escala; n.inputs['Detail'].default_value = 8
+    r = nt.nodes.new('ShaderNodeMapRange'); r.inputs[3].default_value, r.inputs[4].default_value = rug
+    bm = nt.nodes.new('ShaderNodeBump'); bm.inputs['Strength'].default_value = fuerza
+    nt.links.new(n.outputs['Fac'], r.inputs[0]); nt.links.new(r.outputs[0], b.inputs['Roughness'])
+    nt.links.new(n.outputs['Fac'], bm.inputs['Height']); nt.links.new(bm.outputs[0], b.inputs['Normal'])
+textura(PINTURA)
 SELLO = mat('sello', srgb('#ff7a1a'), 0, .5)
 LATON = mat('laton', srgb('#c89b6d'), 1, .25)
 
@@ -75,6 +84,12 @@ piezas = []   # (empty, inicio_frame, posición explotada, giro explotado)
 base = grupo('base', [cil(.62, .34, 0, OSCURO), ojo(-.3, OSCURO), *[cil(.07, .05, .34, ACERO, v=6, bisel=.005, x=.48 * math.cos(k * math.pi / 2 + math.pi / 4), y=.48 * math.sin(k * math.pi / 2 + math.pi / 4)) for k in range(4)]])
 barril = grupo('barril', [tubo(.5, .42, L, .34), cil(.09, .22, 0, LATON, rot=(0, math.pi / 2, 0), x=.56, y=0), cil(.09, .22, 0, LATON, rot=(0, math.pi / 2, 0), x=.56, y=0)])
 barril.children[1].location = (.56, 0, .34 + .35); barril.children[2].location = (.56, 0, .34 + L - .35)
+for zz in (.34 + .06, .34 + L - .06): toro(.5, .018, zz, OSCURO).parent = barril
+bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -.505, .34 + L * .55)); pl = bpy.context.object
+pl.scale = (.42, .012, .26); pl.data.materials.append(CEPILLADO); suave(pl, .004, 2); pl.parent = barril
+for dx in (-.17, .17):
+    for dz in (-.095, .095): cil(.012, .02, 0, ACERO, v=16, bisel=0, x=dx, y=-.515, rot=(math.pi / 2, 0, 0)).location = (dx, -.515, .34 + L * .55 + dz)
+for o in [o for o in S.collection.objects if o.type == 'MESH' and o.parent is None and abs(o.location.y + .515) < .001]: o.parent = barril
 piston = grupo('piston', [cil(.41, .3, .5, ACERO), toro(.405, .028, .58), toro(.405, .028, .72)])
 vastago = grupo('vastago', [cil(.2, 3.5, .8, CROMO, v=128, bisel=.02), ojo(4.62, ACERO)])
 tapa = grupo('tapa', [cil(.62, .42, .34 + L, OSCURO), toro(.215, .022, .34 + L + .32), *[cil(.07, .05, .34 + L + .42, ACERO, v=6, bisel=.005, x=.48 * math.cos(k * math.pi / 2 + math.pi / 4), y=.48 * math.sin(k * math.pi / 2 + math.pi / 4)) for k in range(4)]])
@@ -121,6 +136,12 @@ w = bpy.data.worlds.new('mundo'); S.world = w; w.use_nodes = True
 w.node_tree.nodes['Background'].inputs['Color'].default_value = (*srgb('#0a0c0f'), 1); w.node_tree.nodes['Background'].inputs['Strength'].default_value = .4
 bpy.ops.mesh.primitive_plane_add(size=60, location=(0, 0, -2.92)); piso = bpy.context.object
 pm = mat('piso', srgb('#111418'), .2, .32); piso.data.materials.append(pm)
+nt = pm.node_tree; bs = nt.nodes['Principled BSDF']; out_ = nt.nodes['Material Output']     # el piso se desvanece a lo lejos: sin línea de horizonte
+tr_ = nt.nodes.new('ShaderNodeBsdfTransparent'); mx_ = nt.nodes.new('ShaderNodeMixShader'); tc0 = nt.nodes.new('ShaderNodeTexCoord')
+mp0 = nt.nodes.new('ShaderNodeMapping'); mp0.inputs['Scale'].default_value = (1 / 11, 1 / 11, 1); g0 = nt.nodes.new('ShaderNodeTexGradient'); g0.gradient_type = 'SPHERICAL'
+r0 = nt.nodes.new('ShaderNodeValToRGB'); r0.color_ramp.elements[0].color = (1, 1, 1, 1); r0.color_ramp.elements[1].color = (0, 0, 0, 1); r0.color_ramp.elements[1].position = .55
+nt.links.new(tc0.outputs['Object'], mp0.inputs['Vector']); nt.links.new(mp0.outputs[0], g0.inputs['Vector']); nt.links.new(g0.outputs['Fac'], r0.inputs['Fac'])
+nt.links.new(r0.outputs['Color'], mx_.inputs[0]); nt.links.new(bs.outputs[0], mx_.inputs[1]); nt.links.new(tr_.outputs[0], mx_.inputs[2]); nt.links.new(mx_.outputs[0], out_.inputs['Surface'])
 def luz(nombre, loc, size, energia, color='#ffffff', mira=(0, 0, 0), forma='RECTANGLE', sy=None):
     d = bpy.data.lights.new(nombre, 'AREA'); d.energy = energia; d.color = srgb(color); d.shape = forma; d.size = size; d.size_y = sy or size
     o = bpy.data.objects.new(nombre, d); S.collection.objects.link(o); o.location = loc
@@ -131,6 +152,19 @@ luz('tira_izq', (-3.5, 2, 1), .5, 900, '#dfe8f2', sy=7)             # líneas la
 luz('tira_der', (3.8, 1.5, 1), .5, 700, '#ffe2c4', sy=7)
 luz('contra', (0, 6, 3), 4, 1200, '#9fb8d0')
 luz('techo', (0, 0, 7), 4, 500)
+bpy.ops.mesh.primitive_plane_add(size=1); fondo = bpy.context.object; fondo.scale = (40, 30, 1)
+fm = bpy.data.materials.new('fondo'); fm.use_nodes = True; nt = fm.node_tree; nt.nodes.clear()
+oo = nt.nodes.new('ShaderNodeOutputMaterial'); em = nt.nodes.new('ShaderNodeEmission'); gr = nt.nodes.new('ShaderNodeTexGradient'); gr.gradient_type = 'SPHERICAL'
+tc_ = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (4.2, 2.6, 1)
+cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (0, 0, 0, 1); cr.color_ramp.elements[1].color = (*srgb('#4b6a84'), 1); cr.color_ramp.elements[1].position = .9
+nt.links.new(tc_.outputs['Object'], mp.inputs['Vector']); nt.links.new(mp.outputs[0], gr.inputs['Vector']); nt.links.new(gr.outputs['Fac'], cr.inputs['Fac'])
+nt.links.new(cr.outputs['Color'], em.inputs['Color']); em.inputs['Strength'].default_value = .32; nt.links.new(em.outputs[0], oo.inputs[0])
+fondo.data.materials.append(fm); fondo.visible_glossy = False
+# destellos naranjas al encajar cada pieza
+for f, z in [(36, -2.0), (60, -.4), (84, -1.6), (108, 1.6), (164, 1.7), (182, 1.9)]:
+    d = bpy.data.lights.new(f'chispa{f}', 'POINT'); d.color = srgb('#ff7a1a'); d.shadow_soft_size = .05
+    o = bpy.data.objects.new(f'chispa{f}', d); S.collection.objects.link(o); o.location = (0, -.7, z)
+    for ff, e in [(f - 1, 0), (f, 250), (f + 8, 0)]: d.energy = e; d.keyframe_insert('energy', frame=ff)
 
 # ---------- cámara: giro lento alrededor y acercamiento ----------
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); S.collection.objects.link(cam); S.camera = cam
@@ -138,6 +172,7 @@ cam.data.lens = 50; cam.data.dof.use_dof = True; cam.data.dof.aperture_fstop = 5
 mira = bpy.data.objects.new('mira', None); S.collection.objects.link(mira)
 cam.data.dof.focus_object = mira
 tc = cam.constraints.new('TRACK_TO'); tc.target = mira
+fondo.parent = cam; fondo.location = (0, 1.5, -30); fondo.rotation_euler = (0, 0, 0)
 for f, ang, dist, alt, mz in [(1, -70, 16.5, 2.8, .6), (120, -38, 13.0, 1.6, .3), (200, -6, 10.6, .9, .6), (300, 24, 11.6, .4, 1.1)]:
     r = math.radians(ang); cam.location = (dist * math.sin(r), -dist * math.cos(r), alt); cam.keyframe_insert('location', frame=f)
     mira.location = (0, 0, mz); mira.keyframe_insert('location', frame=f)
@@ -148,6 +183,7 @@ R.resolution_x = A.res; R.resolution_y = round(A.res * 16 / 9); R.resolution_per
 S.cycles.samples = A.muestras; S.cycles.use_denoising = True
 try: S.cycles.denoiser = 'OPENIMAGEDENOISE'
 except Exception: pass
+R.use_motion_blur = True; R.motion_blur_shutter = .5
 S.cycles.max_bounces = 6; S.cycles.glossy_bounces = 4; S.cycles.transparent_max_bounces = 2
 S.view_settings.view_transform = 'AgX'
 for lk in ('AgX - Punchy', 'Punchy'):
