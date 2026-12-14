@@ -98,9 +98,6 @@ ventana = toro(.29, .006, 0, M['laser']); ventana.rotation_euler = X90          
 anillo = toro(RV + .003, .0035, 0, M['laser']); anillo.rotation_euler = X90     # línea del láser sobre el cromo
 mh, _ = emisivo('halo_laser', NAR, 2, .2)
 halo = toro(RV + .004, .012, 0, mh); halo.rotation_euler = X90; halo.visible_shadow = False
-mf, _ = emisivo('abanico_laser', NAR, .5, .03)                                   # lámina de luz en el aire
-bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=.288, depth=.002); fan = bpy.context.object
-restar(fan, cil(RV + .004, .1, -.05, bisel=0, v=128)); fan.rotation_euler = X90; fan.data.materials.append(mf); fan.visible_shadow = False; bpy.data.objects.remove(fan)  # PRUEBA
 brazo = caja(.05, .5, .05, 0, .55, .18, M['oscuro'], .006)
 poste = caja(.05, .05, .5, 0, .78, -.05, M['oscuro'], .006)
 carro = caja(.18, .14, .1, 0, .78, -.33, M['cepillado'], .008)
@@ -168,11 +165,11 @@ def mat_bruñido():
     for ang in (32, -32):   # dos familias de rayas helicoidales que se cruzan
         rot = _n(m, 'ShaderNodeMapping'); rot.inputs['Rotation'].default_value = (0, 0, math.radians(ang))
         esc = _n(m, 'ShaderNodeMapping'); esc.inputs['Scale'].default_value = (.04, 1, 1)
-        nz = _n(m, 'ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 90; nz.inputs['Detail'].default_value = 3
+        nz = _n(m, 'ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 80; nz.inputs['Detail'].default_value = 3
         _l(m, uv.outputs[0], rot.inputs[0]); _l(m, rot.outputs[0], esc.inputs[0]); _l(m, esc.outputs[0], nz.inputs['Vector'])
         rayas.append(nz)
     suma = _n(m, 'ShaderNodeMath', operation='MAXIMUM'); _l(m, rayas[0].outputs['Fac'], suma.inputs[0]); _l(m, rayas[1].outputs['Fac'], suma.inputs[1])
-    hatch = _n(m, 'ShaderNodeMapRange'); hatch.inputs[1].default_value = .45; hatch.inputs[2].default_value = .75; _l(m, suma.outputs[0], hatch.inputs[0])
+    hatch = _n(m, 'ShaderNodeMapRange'); hatch.inputs[1].default_value = .5; hatch.inputs[2].default_value = .8; _l(m, suma.outputs[0], hatch.inputs[0])
     # óxido y picaduras del estado sucio
     ox = _n(m, 'ShaderNodeTexNoise'); ox.inputs['Scale'].default_value = 9; ox.inputs['Detail'].default_value = 12
     _l(m, tc.outputs['Object'], ox.inputs['Vector'])
@@ -187,7 +184,7 @@ def mat_bruñido():
     msk = _n(m, 'ShaderNodeMapRange'); msk.interpolation_type = 'SMOOTHSTEP'
     _l(m, inv.outputs[0], msk.inputs[0]); _l(m, e0.outputs[0], msk.inputs[1]); _l(m, e1.outputs[0], msk.inputs[2])
     # color
-    cs = _n(m, 'ShaderNodeMix'); cs.data_type = 'RGBA'; cs.inputs[6].default_value = (*srgb('#1e1b19'), 1); cs.inputs[7].default_value = (*srgb('#3d3027'), 1)
+    cs = _n(m, 'ShaderNodeMix'); cs.data_type = 'RGBA'; cs.inputs[6].default_value = (*srgb('#0e0c0b'), 1); cs.inputs[7].default_value = (*srgb('#2c2119'), 1)
     _l(m, ox.outputs['Fac'], cs.inputs[0])
     cl = _n(m, 'ShaderNodeMix'); cl.data_type = 'RGBA'; cl.inputs[6].default_value = (*srgb('#c8ced4'), 1); cl.inputs[7].default_value = (*srgb('#8e959c'), 1)
     _l(m, hatch.outputs[0], cl.inputs[0])
@@ -198,19 +195,21 @@ def mat_bruñido():
     rl = _n(m, 'ShaderNodeMapRange'); rl.inputs[3].default_value, rl.inputs[4].default_value = .12, .3; _l(m, hatch.outputs[0], rl.inputs[0])
     rf = _n(m, 'ShaderNodeMix'); rf.data_type = 'FLOAT'; _l(m, msk.outputs[0], rf.inputs[0]); _l(m, rs.outputs[0], rf.inputs[2]); _l(m, rl.outputs[0], rf.inputs[3])
     _l(m, rf.outputs[0], b.inputs['Roughness'])
-    mf_ = _n(m, 'ShaderNodeMix'); mf_.data_type = 'FLOAT'; mf_.inputs[2].default_value = .25; mf_.inputs[3].default_value = 1
+    mf_ = _n(m, 'ShaderNodeMix'); mf_.data_type = 'FLOAT'; mf_.inputs[2].default_value = 0; mf_.inputs[3].default_value = 1
     _l(m, msk.outputs[0], mf_.inputs[0]); _l(m, mf_.outputs[0], b.inputs['Metallic'])
     # relieve: picaduras (sucio) o rayado fino (bruñido)
     hs = _n(m, 'ShaderNodeMix'); hs.data_type = 'FLOAT'; _l(m, msk.outputs[0], hs.inputs[0])
     _l(m, pic.outputs['Distance'], hs.inputs[2]); _l(m, hatch.outputs[0], hs.inputs[3])
-    bs = _n(m, 'ShaderNodeMix'); bs.data_type = 'FLOAT'; bs.inputs[2].default_value = .35; bs.inputs[3].default_value = .08; _l(m, msk.outputs[0], bs.inputs[0])
+    bs = _n(m, 'ShaderNodeMix'); bs.data_type = 'FLOAT'; bs.inputs[2].default_value = .5; bs.inputs[3].default_value = .07; _l(m, msk.outputs[0], bs.inputs[0])
     bm = _n(m, 'ShaderNodeBump'); _l(m, hs.outputs[0], bm.inputs['Height']); _l(m, bs.outputs[0], bm.inputs['Strength'])
     _l(m, bm.outputs[0], b.inputs['Normal'])
     return m, F.outputs[0]
 
 MB, F_soc = mat_bruñido()
 mcorte = textura(mat('corte', '#aab1b8', 1, .3), 200, .015, (.25, .4), estirar=(1, 30, 1))
-bar.data.materials.append(MB); bar.data.materials.append(mcorte)
+# el booleano de comun.tubo deja ranuras extra (acero del cortador): se rehacen las ranuras
+bar.data.materials.clear()
+for m_ in (M['pintura'], MB, mcorte): bar.data.materials.append(m_)
 for p in bar.data.polygons:   # 0 = pintura exterior, 1 = bruñido interior, 2 = caras mecanizadas (corte y extremos)
     c = p.center; n = p.normal; r = math.hypot(c.y, c.z)
     if abs(n.x) > .9 or (abs(n.y) > .9 and abs(c.y) < .01) or (abs(n.z) > .9 and abs(c.z) < .01): p.material_index = 2
