@@ -149,7 +149,7 @@ def tarjeta_cliente(b, t):
     q3 = ease((t - 31.8) / .6); dy = (1 - q3) * 40
     caja(b, (cx - 220, 1262 + dy, cx + 220, 1362 + dy), 50, fill=(*LIM, 255), a=q3)
     texto(b, 'GET A QUOTE', (cx, 1312 + dy), F(BLACK, 46), (30, 26, 22), q3, 'mm', False)
-    texto(b, 'Office ' + CLI['telefonos']['office'], (cx, 1425 + dy), F(BLACK, 40), TINTA, q3, 'mm', False)
+    texto(b, (CLI['principal']['etiqueta'] + ' ' + CLI['principal']['numero']) if 'principal' in CLI else 'Office ' + CLI['telefonos']['office'], (cx, 1425 + dy), F(BLACK, 40), TINTA, q3, 'mm', False)
     texto(b, CLI['email'], (cx, 1482 + dy), F(SEMI, 30), MEN, q3, 'mm', False)
 
 if __name__ == '__main__':

@@ -112,7 +112,7 @@ ${C.lang === 'en' ? `<section class="page">
         <li>${check}<span>Does not include posting to your accounts or the cost of paid ads.</span></li></ul></div>
     </div>
   </div>
-  <div class="cta"><div><b>To get started:</b> your approval, your logo and your first shop clips.<br><span style="color:#55606b">${contacto}</span></div><span class="btn">We start Monday</span></div>
+  <div class="cta"><div><b>To get started:</b> your approval, your logo and your first shop clips.<br><span style="color:#55606b">${contacto}</span></div><span class="btn">Let’s talk</span></div>
   <div class="foot"><span>Proposal valid until ${C.valida_hasta}</span><span>2 / 2</span></div>
 </section>
 ` : `<section class="page">
@@ -170,7 +170,7 @@ ${C.lang === 'en' ? `<section class="page">
         <li>${check}<span>No incluye publicar en sus redes ni el costo de anuncios pagados.</span></li></ul></div>
     </div>
   </div>
-  <div class="cta"><div><b>Para empezar:</b> su confirmación, su logo y los primeros clips del taller.<br><span style="color:#55606b">${contacto}</span></div><span class="btn">Empezamos el lunes</span></div>
+  <div class="cta"><div><b>Para empezar:</b> su confirmación, su logo y los primeros clips del taller.<br><span style="color:#55606b">${contacto}</span></div><span class="btn">Hablemos</span></div>
   <div class="foot"><span>Propuesta válida hasta el ${C.valida_hasta}</span><span>2 / 2</span></div>
 </section>`}</body></html>`;
 (async () => {
