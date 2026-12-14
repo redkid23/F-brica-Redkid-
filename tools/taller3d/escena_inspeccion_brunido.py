@@ -54,7 +54,7 @@ RV = .2; LV = 3.5
 # cromo gastado: copia de cromo_rayado con rayado menos exagerado (si no, parece desenfoque de movimiento)
 CRV = M['cromo_rayado'].copy(); CRV.name = 'cromo_gastado'
 for nd in CRV.node_tree.nodes:
-    if nd.type == 'MAP_RANGE': nd.inputs[3].default_value, nd.inputs[4].default_value = .05, .24
+    if nd.type == 'MAP_RANGE': nd.inputs[3].default_value, nd.inputs[4].default_value = .07, .32
     if nd.type == 'BUMP': nd.inputs['Strength'].default_value = .04
     if nd.type == 'MAPPING': nd.inputs['Scale'].default_value = (1, 1, 1 / 12)
 vas = cil(RV, LV, -LV / 2, CRV, v=192, bisel=0, rot=X90)
@@ -84,6 +84,8 @@ ro = bpy.data.objects.new('luz_rayon', r_luz); S.collection.objects.link(ro)
 ro.location = (.48, (RV + .12) * math.cos(TH_PEOR), (RV + .12) * math.sin(TH_PEOR))
 for f, e in [(1, 0), (F_ROJO - 2, 0), (F_ROJO + 4, 2.5), (F_ROJO + 18, 2), (F_ROJO + 40, 0)]: r_luz.energy = e; r_luz.keyframe_insert('energy', frame=f)
 
+# franja de luz larga paralela al vástago: el brillo largo típico del cromo
+luz('tira_vastago', (0, -1.3, 1.7), 6, 260, '#eef3f8', mira=(0, 0, 0), sy=.3)
 # bloques en V rectificados
 for x in (-1.15, 1.15): vbloque(x, RV, 0, .28)
 
@@ -94,11 +96,11 @@ bpy.ops.mesh.primitive_cube_add(size=1, location=(0, -.4, -.12)); c = bpy.contex
 cab.rotation_euler = X90; bisel(cab, .006); liso(cab, 30)
 ventana = toro(.29, .006, 0, M['laser']); ventana.rotation_euler = X90          # lente emisora interior
 anillo = toro(RV + .003, .0035, 0, M['laser']); anillo.rotation_euler = X90     # línea del láser sobre el cromo
-mh, _ = emisivo('halo_laser', NAR, 3, .25)
-halo = toro(RV + .004, .022, 0, mh); halo.rotation_euler = X90; halo.visible_shadow = False
-mf, _ = emisivo('abanico_laser', NAR, 1.5, .06)                                   # lámina de luz en el aire
+mh, _ = emisivo('halo_laser', NAR, 2, .2)
+halo = toro(RV + .004, .012, 0, mh); halo.rotation_euler = X90; halo.visible_shadow = False
+mf, _ = emisivo('abanico_laser', NAR, .5, .03)                                   # lámina de luz en el aire
 bpy.ops.mesh.primitive_cylinder_add(vertices=128, radius=.288, depth=.002); fan = bpy.context.object
-restar(fan, cil(RV + .004, .1, -.05, bisel=0, v=128)); fan.rotation_euler = X90; fan.data.materials.append(mf); fan.visible_shadow = False
+restar(fan, cil(RV + .004, .1, -.05, bisel=0, v=128)); fan.rotation_euler = X90; fan.data.materials.append(mf); fan.visible_shadow = False; fan.hide_render = True  # PRUEBA
 brazo = caja(.05, .5, .05, 0, .55, .18, M['oscuro'], .006)
 poste = caja(.05, .05, .5, 0, .78, -.05, M['oscuro'], .006)
 carro = caja(.18, .14, .1, 0, .78, -.33, M['cepillado'], .008)
@@ -166,7 +168,7 @@ def mat_bruñido():
     for ang in (32, -32):   # dos familias de rayas helicoidales que se cruzan
         rot = _n(m, 'ShaderNodeMapping'); rot.inputs['Rotation'].default_value = (0, 0, math.radians(ang))
         esc = _n(m, 'ShaderNodeMapping'); esc.inputs['Scale'].default_value = (.04, 1, 1)
-        nz = _n(m, 'ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 160; nz.inputs['Detail'].default_value = 3
+        nz = _n(m, 'ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 90; nz.inputs['Detail'].default_value = 3
         _l(m, uv.outputs[0], rot.inputs[0]); _l(m, rot.outputs[0], esc.inputs[0]); _l(m, esc.outputs[0], nz.inputs['Vector'])
         rayas.append(nz)
     suma = _n(m, 'ShaderNodeMath', operation='MAXIMUM'); _l(m, rayas[0].outputs['Fac'], suma.inputs[0]); _l(m, rayas[1].outputs['Fac'], suma.inputs[1])
@@ -185,18 +187,18 @@ def mat_bruñido():
     msk = _n(m, 'ShaderNodeMapRange'); msk.interpolation_type = 'SMOOTHSTEP'
     _l(m, inv.outputs[0], msk.inputs[0]); _l(m, e0.outputs[0], msk.inputs[1]); _l(m, e1.outputs[0], msk.inputs[2])
     # color
-    cs = _n(m, 'ShaderNodeMix'); cs.data_type = 'RGBA'; cs.inputs[6].default_value = (*srgb('#2b2724'), 1); cs.inputs[7].default_value = (*srgb('#43372d'), 1)
+    cs = _n(m, 'ShaderNodeMix'); cs.data_type = 'RGBA'; cs.inputs[6].default_value = (*srgb('#1e1b19'), 1); cs.inputs[7].default_value = (*srgb('#3d3027'), 1)
     _l(m, ox.outputs['Fac'], cs.inputs[0])
-    cl = _n(m, 'ShaderNodeMix'); cl.data_type = 'RGBA'; cl.inputs[6].default_value = (*srgb('#b4bbc2'), 1); cl.inputs[7].default_value = (*srgb('#8d949b'), 1)
+    cl = _n(m, 'ShaderNodeMix'); cl.data_type = 'RGBA'; cl.inputs[6].default_value = (*srgb('#c8ced4'), 1); cl.inputs[7].default_value = (*srgb('#8e959c'), 1)
     _l(m, hatch.outputs[0], cl.inputs[0])
     cf = _n(m, 'ShaderNodeMix'); cf.data_type = 'RGBA'; _l(m, msk.outputs[0], cf.inputs[0]); _l(m, cs.outputs[2], cf.inputs[6]); _l(m, cl.outputs[2], cf.inputs[7])
     _l(m, cf.outputs[2], b.inputs['Base Color'])
     # rugosidad / metal
-    rs = _n(m, 'ShaderNodeMapRange'); rs.inputs[3].default_value, rs.inputs[4].default_value = .6, .9; _l(m, ox.outputs['Fac'], rs.inputs[0])
-    rl = _n(m, 'ShaderNodeMapRange'); rl.inputs[3].default_value, rl.inputs[4].default_value = .16, .34; _l(m, hatch.outputs[0], rl.inputs[0])
+    rs = _n(m, 'ShaderNodeMapRange'); rs.inputs[3].default_value, rs.inputs[4].default_value = .78, .95; _l(m, ox.outputs['Fac'], rs.inputs[0])
+    rl = _n(m, 'ShaderNodeMapRange'); rl.inputs[3].default_value, rl.inputs[4].default_value = .12, .3; _l(m, hatch.outputs[0], rl.inputs[0])
     rf = _n(m, 'ShaderNodeMix'); rf.data_type = 'FLOAT'; _l(m, msk.outputs[0], rf.inputs[0]); _l(m, rs.outputs[0], rf.inputs[2]); _l(m, rl.outputs[0], rf.inputs[3])
     _l(m, rf.outputs[0], b.inputs['Roughness'])
-    mf_ = _n(m, 'ShaderNodeMix'); mf_.data_type = 'FLOAT'; mf_.inputs[2].default_value = .55; mf_.inputs[3].default_value = 1
+    mf_ = _n(m, 'ShaderNodeMix'); mf_.data_type = 'FLOAT'; mf_.inputs[2].default_value = .25; mf_.inputs[3].default_value = 1
     _l(m, msk.outputs[0], mf_.inputs[0]); _l(m, mf_.outputs[0], b.inputs['Metallic'])
     # relieve: picaduras (sucio) o rayado fino (bruñido)
     hs = _n(m, 'ShaderNodeMix'); hs.data_type = 'FLOAT'; _l(m, msk.outputs[0], hs.inputs[0])
@@ -219,7 +221,7 @@ for x in (-1.0, 1.0): vbloque(x, RO, ZB, .32, M['oscuro'])
 
 # bruñidor: cabezal con 4 piedras abrasivas sobre zapatas, 2 resortes anulares, eje y acople
 HZ = vacio('bruñidor', (0, 0, ZB))
-piedra_m = textura(mat('piedra', '#4c4f52', 0, .92), 400, .25, (.85, .98))
+piedra_m = textura(mat('piedra', '#75787b', 0, .92), 400, .25, (.85, .98))
 partes = [cil(.24, .62, -.31, M['acero'], v=64, rot=X90, bisel=.01)]
 partes.append(cil(.24, .12, 0, M['acero'], v=64, rot=X90, bisel=.01, r2=.12)); partes[-1].location.x = -.37; partes[-1].rotation_euler = (0, -math.pi / 2, 0)
 for k in range(4):
