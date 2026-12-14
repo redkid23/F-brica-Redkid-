@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Muestra — Reparación de cilindros hidráulicos</title>
+<style>
+@font-face{font-family:Anton;src:url(fonts/Anton.woff2)}
+@font-face{font-family:"IBM Plex Mono";font-weight:600;src:url(fonts/IBMPlexMono.woff2)}
+@font-face{font-family:"Archivo Black";src:url(fonts/ArchivoBlack.woff2)}
+html,body{margin:0;background:#000}canvas{display:block}#gl{display:none}</style>
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+</head><body>
+<canvas id="gl" width="1080" height="1920"></canvas>
+<canvas id="out" width="1080" height="1920"></canvas>
+<script type="module">
+// Muestra para cliente: animación 3D "así reparamos tu cilindro hidráulico".
+// Parámetros: ?limpio=1 (sin textos, para clips del reel)  &t0=segundos (empieza más tarde)
+// Colores 60-30-10: 60 grafito/acero neutro · 30 azul acero · 10 naranja de seguridad (sellos, palabras clave, botón)
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+const Q = new URLSearchParams(location.search), LIMPIO = Q.get('limpio') === '1', T0 = Number(Q.get('t0') || 0);
+const GUION = await (await fetch('ordenes/cilindro-hidraulico.json')).json();
+await Promise.all(['80px Anton', '600 40px "IBM Plex Mono"', '40px "Archivo Black"'].map(f => document.fonts.load(f)));
+
+const W = 1080, H = 1920, NAR = '#ff7a1a', AZUL = '#4b6a84', ROJO = '#e5322d', TINTA = '#f2f2ee';
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, p) => a + (b - a) * p;
+const prog = (t, a, b) => clamp((t - a) / (b - a)), ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+const easeOut = p => 1 - Math.pow(1 - p, 3);
+const easeBack = p => { if (p <= 0) return 0; if (p >= 1) return 1; const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+const V = (x, y, z) => new THREE.Vector3(x, y, z);
+let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+
+const glc = document.getElementById('gl'), out = document.getElementById('out'), o2 = out.getContext('2d');
+const renderer = new THREE.WebGLRenderer({ canvas: glc, antialias: true, preserveDrawingBuffer: true });
+renderer.setSize(W, H, false); renderer.setPixelRatio(1); renderer.localClippingEnabled = true;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace;
+const scene = new THREE.Scene();
+const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture; scene.environmentIntensity = .7;
+const camera = new THREE.PerspectiveCamera(30, W / H, .05, 40);
+
+const tex = (w, h, draw, srgb = true) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+// ---------- fondo de taller oscuro ----------
+scene.background = tex(512, 1024, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0d0f12'); gr.addColorStop(.55, '#1c2127'); gr.addColorStop(1, '#0b0c0e'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  const r = g.createRadialGradient(w * .5, h * .42, 20, w * .5, h * .42, w * .9); r.addColorStop(0, 'rgba(75,106,132,.35)'); r.addColorStop(1, 'rgba(75,106,132,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+const floorTex = tex(1024, 1024, (g, w, h) => { g.fillStyle = '#26292d'; g.fillRect(0, 0, w, h);
+  for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${rnd() > .5 ? 255 : 0},${rnd() > .5 ? 255 : 0},255,${rnd() * .035})`; g.fillRect(rnd() * w, rnd() * h, 2, 2); }
+  g.strokeStyle = 'rgba(0,0,0,.5)'; g.lineWidth = 3; for (let x = 0; x <= w; x += 256) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); g.beginPath(); g.moveTo(0, x); g.lineTo(w, x); g.stroke(); }
+  for (let i = 0; i < 6; i++) { const x = rnd() * w, y = rnd() * h, s = 40 + rnd() * 120; const k = g.createRadialGradient(x, y, 2, x, y, s); k.addColorStop(0, 'rgba(10,8,4,.35)'); k.addColorStop(1, 'rgba(10,8,4,0)'); g.fillStyle = k; g.fillRect(x - s, y - s, s * 2, s * 2); } });
+floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(3, 3);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(6, 64), new THREE.MeshStandardMaterial({ map: floorTex, roughness: .55, metalness: .25 }));
+floor.rotation.x = -Math.PI / 2; floor.position.y = -.86; floor.receiveShadow = true; scene.add(floor);
+// banco de trabajo al fondo (silueta) para dar sensación de taller
+{ const m = new THREE.MeshStandardMaterial({ color: '#30363d', roughness: .6, metalness: .5 });
+  const top = new THREE.Mesh(new THREE.BoxGeometry(4, .06, .7), m); top.position.set(0, .05, -2.2); scene.add(top);
+  for (const x of [-1.9, 1.9]) { const l = new THREE.Mesh(new THREE.BoxGeometry(.06, .9, .6), m); l.position.set(x, -.4, -2.2); scene.add(l); }
+  const pb = new THREE.Mesh(new THREE.PlaneGeometry(4, 1.6), new THREE.MeshStandardMaterial({ color: '#1d2126', roughness: .9, map: tex(512, 256, (g, w, h) => { g.fillStyle = '#1d2126'; g.fillRect(0, 0, w, h); g.fillStyle = '#121518';
+    for (let y = 10; y < h; y += 16) for (let x = 10; x < w; x += 16) { g.beginPath(); g.arc(x, y, 2.4, 0, 7); g.fill(); } }) }));
+  pb.position.set(0, .9, -2.5); scene.add(pb);
+  const tm = new THREE.MeshStandardMaterial({ color: '#8b949c', roughness: .3, metalness: .9 });
+  for (let i = 0; i < 9; i++) { const k = new THREE.Mesh(new THREE.BoxGeometry(.03, .28 + (i % 3) * .08, .015), tm); k.position.set(-1.4 + i * .35, .8, -2.45); scene.add(k); } }
+// ---------- luces ----------
+scene.add(new THREE.HemisphereLight('#c9d6e2', '#14161a', .5));
+const key = new THREE.DirectionalLight('#fff3e6', 2.6); key.position.set(1.6, 2.6, 2.2); key.castShadow = true; key.shadow.mapSize.set(2048, 2048);
+Object.assign(key.shadow.camera, { left: -1.5, right: 1.5, top: 1.8, bottom: -1.5 }); key.shadow.bias = -.0004; scene.add(key);
+const rim = new THREE.DirectionalLight('#7fa6c8', 2.2); rim.position.set(-2, 1.2, -1.8); scene.add(rim);
+const fill = new THREE.PointLight(NAR, .0, 3); fill.position.set(-.8, -.3, 1.0); scene.add(fill);
+
+// ---------- cilindro hidráulico ----------
+const CUT = new THREE.Plane(V(0, 0, -1), 5);   // corte: deja la mitad trasera (z<=c)
+const clipM = (o) => new THREE.MeshStandardMaterial({ ...o, clippingPlanes: [CUT], side: THREE.DoubleSide });
+function barrelTex(sucio) {
+  return tex(1024, 1024, (g, w, h) => {
+    g.fillStyle = sucio ? '#4a4f52' : AZUL; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(255,255,255,${rnd() * .03})`; g.fillRect(rnd() * w, rnd() * h, 1 + rnd() * 3, 1); }
+    if (!sucio) { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(.5, 'rgba(255,255,255,.06)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.fillStyle = NAR; g.fillRect(0, h * .08, w, 10); g.fillRect(0, h * .9, w, 10); return; }
+    for (let i = 0; i < 26; i++) { const x = rnd() * w, y = rnd() * h, s = 20 + rnd() * 90; const k = g.createRadialGradient(x, y, 2, x, y, s);   // óxido
+      k.addColorStop(0, `rgba(${120 + rnd() * 40 | 0},${55 + rnd() * 20 | 0},20,.75)`); k.addColorStop(1, 'rgba(110,50,20,0)'); g.fillStyle = k; g.fillRect(x - s, y - s, s * 2, s * 2); }
+    for (let i = 0; i < 18; i++) { const x = rnd() * w; const gr = g.createLinearGradient(0, 0, 0, h * .7); gr.addColorStop(0, 'rgba(20,14,6,.85)'); gr.addColorStop(1, 'rgba(20,14,6,0)');   // chorreado de aceite desde arriba
+      g.fillStyle = gr; g.fillRect(x, 0, 4 + rnd() * 18, h * (.2 + rnd() * .5)); }
+    for (let i = 0; i < 400; i++) { g.fillStyle = `rgba(0,0,0,${rnd() * .25})`; g.beginPath(); g.arc(rnd() * w, rnd() * h, rnd() * 6, 0, 7); g.fill(); }
+  });
+}
+const T_SUCIO = barrelTex(true), T_LIMPIO = barrelTex(false);
+const barrelM = clipM({ map: T_SUCIO, roughness: .5, metalness: .45 });
+const innerM = clipM({ color: '#b9c0c6', roughness: .22, metalness: 1 });
+const steelM = clipM({ color: '#7d858c', roughness: .35, metalness: .9 });
+const chromeM = new THREE.MeshStandardMaterial({ color: '#e8edf2', roughness: .06, metalness: 1, envMapIntensity: 1.4 });
+const CYL = new THREE.Group(); scene.add(CYL);
+const add = (geo, mat, x, y, z, p = CYL, sh = true) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = sh; m.receiveShadow = true; p.add(m); return m; };
+const BOT = -.55, TOP = .45, RO = .16, RI = .13;
+const BARREL = new THREE.Group(); CYL.add(BARREL);
+// barril: pared con grosor (lathe cerrado) para que el corte muestre el interior
+add(new THREE.LatheGeometry([[RI, BOT], [RO, BOT], [RO, TOP], [RI, TOP], [RI, BOT]].map(([x, y]) => new THREE.Vector2(x, y)), 72), barrelM, 0, 0, 0, BARREL);
+add(new THREE.CylinderGeometry(RI - .001, RI - .001, TOP - BOT, 72, 1, true), innerM, 0, (TOP + BOT) / 2, 0, BARREL, false);
+add(new THREE.CylinderGeometry(RO + .012, RO + .012, .08, 72), steelM, 0, BOT - .04, 0, BARREL);                    // tapa del fondo
+add(new THREE.CylinderGeometry(.03, .045, .09, 32), steelM, 0, BOT - .125, 0, BARREL);
+add(new THREE.TorusGeometry(.06, .028, 20, 48), steelM, 0, BOT - .2, 0, BARREL).rotation.y = Math.PI / 2;       // ojo de montaje
+add(new THREE.CylinderGeometry(RO + .012, RO + .012, .07, 72), steelM, 0, TOP + .035, 0, BARREL);                   // cabezal
+for (const y of [BOT + .1, TOP - .1]) { const p = add(new THREE.CylinderGeometry(.026, .026, .07, 24).rotateZ(Math.PI / 2), steelM, RO + .03, y, 0, BARREL);   // puertos de aceite
+  add(new THREE.CylinderGeometry(.034, .034, .03, 6).rotateZ(Math.PI / 2), steelM, RO + .07, y, 0, BARREL); }
+const oil = add(new THREE.CylinderGeometry(RI - .004, RI - .004, TOP - BOT - .01, 64), clipM({ color: '#c98a1c', roughness: .15, metalness: 0, transparent: true, opacity: .0, emissive: '#5a3505' }), 0, (TOP + BOT) / 2, 0, BARREL, false);
+// tuerca del cabezal (se desenrosca)
+const NUT = new THREE.Group(); CYL.add(NUT); NUT.position.y = TOP + .07;
+add(new THREE.CylinderGeometry(.1, .1, .05, 8), steelM, 0, .025, 0, NUT);
+const glandSealOld = add(new THREE.TorusGeometry(.054, .008, 12, 48).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#2b2622', roughness: .9 }), 0, .052, 0, NUT);
+const glandSealNew = add(new THREE.TorusGeometry(.054, .008, 12, 48).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: NAR, roughness: .45, emissive: NAR, emissiveIntensity: .15 }), 0, .052, 0, NUT);
+// vástago + pistón
+const ROD = new THREE.Group(); CYL.add(ROD);
+const ROD_L = 1.08;
+add(new THREE.CylinderGeometry(.05, .05, ROD_L, 64), chromeM, 0, ROD_L / 2, 0, ROD);
+add(new THREE.TorusGeometry(.055, .026, 20, 48), steelM.clone(), 0, ROD_L + .06, 0, ROD).rotation.y = Math.PI / 2;
+add(new THREE.CylinderGeometry(.035, .05, .04, 32), new THREE.MeshStandardMaterial({ color: '#7d858c', roughness: .35, metalness: .9 }), 0, ROD_L + .015, 0, ROD);
+const scratchTex = tex(256, 1024, (g, w, h) => { g.clearRect(0, 0, w, h);
+  for (let i = 0; i < 40; i++) { const y = h * (.1 + rnd() * .38), x = rnd() * w; g.strokeStyle = `rgba(40,30,25,${.5 + rnd() * .4})`; g.lineWidth = 1 + rnd() * 2.5; g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - .5) * 60, y + (rnd() - .5) * 30); g.stroke(); }
+  for (let i = 0; i < 4; i++) { const y = h * (.15 + rnd() * .3); g.strokeStyle = 'rgba(30,22,18,.9)'; g.lineWidth = 4; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y + (rnd() - .5) * 20); g.stroke(); } }, true);
+const scratchM = new THREE.MeshStandardMaterial({ map: scratchTex, transparent: true, roughness: .8, metalness: .3, emissive: ROJO, emissiveMap: scratchTex, emissiveIntensity: 0, depthWrite: false });
+const scratches = add(new THREE.CylinderGeometry(.0503, .0503, ROD_L, 64, 1, true), scratchM, 0, ROD_L / 2, 0, ROD, false);
+const pistonM = new THREE.MeshStandardMaterial({ color: '#9aa3aa', roughness: .3, metalness: .95 });
+add(new THREE.CylinderGeometry(RI - .006, RI - .006, .1, 64), pistonM, 0, 0, 0, ROD);
+const sealOldM = new THREE.MeshStandardMaterial({ color: '#2b2622', roughness: .95 }), sealNewM = glandSealNew.material;
+const pSealsOld = [-.025, .025].map(y => add(new THREE.TorusGeometry(RI - .006, .009, 12, 64).rotateX(Math.PI / 2), sealOldM, 0, y, 0, ROD));
+const pSealsNew = [-.025, .025].map(y => add(new THREE.TorusGeometry(RI - .006, .009, 12, 64).rotateX(Math.PI / 2), sealNewM, 0, y, 0, ROD));
+// anillo láser de inspección
+const laser = new THREE.Mesh(new THREE.TorusGeometry(.075, .004, 8, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: NAR, toneMapped: false })); scene.add(laser);
+const laserGlow = new THREE.Mesh(new THREE.TorusGeometry(.075, .02, 8, 64).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: NAR, transparent: true, opacity: .25, toneMapped: false, depthWrite: false })); scene.add(laserGlow);
+// gotas de aceite y chispas
+const dropTex = tex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+const mkSprite = (c, o) => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dropTex, color: c, transparent: true, opacity: o, depthWrite: false })); scene.add(s); return s; };
+const drops = Array.from({ length: 5 }, () => mkSprite('#3a2508', .95));
+const sparks = Array.from({ length: 30 }, () => { const s = mkSprite('#ffb15a', 1); s.material.blending = THREE.AdditiveBlending; s.material.toneMapped = false; return s; });
+const flyM = new THREE.MeshStandardMaterial({ color: '#2b2622', roughness: .95 });
+const flySeals = [0, 1, 2].map(() => { const m = new THREE.Mesh(new THREE.TorusGeometry(RI - .006, .009, 12, 64).rotateX(Math.PI / 2), flyM); scene.add(m); return m; });
+
+// ---------- cámara ----------
+function setCam(pos, look, fov = 30) { camera.position.copy(pos); camera.fov = fov; camera.updateProjectionMatrix(); camera.lookAt(look); }
+const orbit = (ang, r, y, look, fov) => setCam(V(Math.sin(ang) * r, y, Math.cos(ang) * r).add(V(look.x, 0, look.z)), look, fov);
+const proj = (p) => { const v = p.clone().project(camera); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H, v.z]; };
+
+// ---------- línea de tiempo ----------
+const PL = GUION.planos; const shotAt = t => PL.find(([, a, b]) => t >= a && t < b) || PL[PL.length - 1];
+window.render = function (tt) {
+  const t = tt + T0; const [name, s0, s1] = shotAt(t), u = t - s0, D = s1 - s0, k = u / D;
+  // estado por defecto
+  let ext = .55, cut = 5, sucio = true, lift = 0, side = 0, nutUp = 0, nutRot = 0, scr = 1, scrGlow = 0, newSeals = 0, oilA = 0, spin = 0;
+  laser.visible = laserGlow.visible = false; drops.forEach(d => d.visible = false); sparks.forEach(s => s.visible = false); flySeals.forEach(s => s.visible = false);
+  fill.intensity = 0; CYL.rotation.set(0, 0, 0);
+  const progAll = (a, b) => prog(t, a, b);
+  // estado acumulado según avanza la historia
+  if (t > 21) scr = 1 - ease(progAll(21.6, 24.4));
+  if (t > 25) newSeals = 1;
+  if (t > 31.2) sucio = false;
+  if (name === 'gancho') {
+    orbit(lerp(-.7, .15, ease(k)), 3.7, .45, V(0, .25, 0), 40); ext = .55;
+    drops.forEach((d, i) => { const ph = ((u + i * .7) % 1.6) / 1.6; d.visible = true; d.position.set(.05 + i * .004, TOP + .05 - ph * 1.4, .03); d.scale.setScalar(.022 + (ph < .1 ? 0 : .01)); });
+  }
+  if (name === 'partes') {
+    cut = lerp(1, 0, ease(prog(u, .2, 1.6))); oilA = .5 * ease(prog(u, .8, 1.8));
+    ext = .55 + Math.sin(prog(u, 2.4, D) * Math.PI * 2) * .3 * prog(u, 2.4, 3);
+    orbit(lerp(.35, .55, k), 3.5, .4, V(0, .22, 0), 40);
+  }
+  if (name === 'falla') {
+    cut = 0; oilA = .5; ext = .7; scrGlow = .6 + .4 * Math.sin(u * 8);
+    const top = TOP + .07 + .05 + (.35 + ext * .6) - .52;
+    setCam(V(lerp(.6, .5, k), lerp(.85, .8, k), lerp(1.35, 1.15, ease(k))), V(0, .68, 0), 32);
+    drops.forEach((d, i) => { const ph = ((u + i * .5) % 1.2) / 1.2; d.visible = true; d.position.set(.052, TOP + .1 - ph * .9, .02 + i * .003); d.scale.setScalar(.018); });
+  }
+  if (name === 'desarmado') {
+    cut = 0; oilA = .5 * (1 - prog(u, 1.2, 2)); ext = .7;
+    nutRot = ease(prog(u, .2, 1.3)) * Math.PI * 4; nutUp = ease(prog(u, .2, 1.3)) * .12;
+    lift = ease(prog(u, 1.3, 2.5)); side = ease(prog(u, 2.5, 3.7));
+    setCam(V(.2, lerp(.6, .45, ease(k)), lerp(3.9, 3.3, ease(k))), V(.03, lerp(.55, .2, ease(k)), 0), 40);
+  }
+  if (name === 'inspeccion') {
+    cut = 0; ext = .7; lift = 1; side = 1; nutUp = .12; nutRot = Math.PI * 4;
+    laser.visible = laserGlow.visible = true;
+    setCam(V(.75, .45, 2.2), V(.2, .05, 0), 36);
+  }
+  if (name === 'pulido') {
+    cut = 0; ext = .7; lift = 1; side = 1; nutUp = .12; nutRot = Math.PI * 4; spin = u * 14;
+    setCam(V(.55 + .15 * k, .2, 1.35 - .1 * k), V(.26, .05, 0), 32);
+  }
+  if (name === 'sellos') {
+    cut = 0; ext = .7; lift = 1; side = 1; nutUp = .12; nutRot = Math.PI * 4; newSeals = easeBack(prog(u, 1.0, 1.6));
+    setCam(V(.62, -.1, 1.05), V(.26, -.42, 0), 32);
+  }
+  if (name === 'prueba') {
+    oilA = .5 * ease(prog(u, 1.6, 2.4)); ext = .7 - ease(prog(u, 2.4, 3.6)) * .15;
+    side = 1 - ease(prog(u, 0, .9)); lift = 1 - ease(prog(u, .8, 1.7));
+    nutUp = .12 * (1 - ease(prog(u, 1.6, 2.3))); nutRot = Math.PI * 4 * (1 - ease(prog(u, 1.6, 2.3)));
+    cut = lerp(0, 1, ease(prog(u, 2.0, 2.6))); fill.intensity = 0;
+    setCam(V(lerp(.4, .2, k), .6, lerp(3.8, 3.5, k)), V(0, .3, 0), 40);
+  }
+  if (name === 'final') {
+    sucio = false; ext = .5 + Math.sin(u * 1.3) * .25; CYL.rotation.y = u * .35;
+    orbit(.4 + u * .05, 3.9, .3, V(0, .3, 0), 40); fill.intensity = .6;
+  }
+  // ---- aplicar estado ----
+  CUT.constant = cut; barrelM.map = sucio ? T_SUCIO : T_LIMPIO; oil.material.opacity = oilA;
+  const pistonY = -.35 + ext * .6;
+  const barrelX = -.2 * side, rodX = .26 * side, restY = -.62;
+  BARREL.position.x = barrelX;
+  const yIn = pistonY + lift * .62;                              // sale hacia arriba
+  const yR = lerp(yIn, restY, side) + Math.sin(side * Math.PI) * .25;   // arco hasta quedar parado al lado
+  ROD.position.set(lerp(barrelX, rodX, side) * (side > 0 ? 1 : 0) + (side > 0 ? 0 : barrelX), yR, 0); ROD.rotation.y = spin;
+  const nutRel = (TOP + .07 + nutUp) - (pistonY + 0);          // la tuerca del cabezal viaja con el vástago
+  NUT.position.set(ROD.position.x, lift > 0 || side > 0 ? yR + (TOP + .07 + nutUp - pistonY) : TOP + .07 + nutUp, 0); NUT.rotation.y = nutRot;
+  scratchM.opacity = scr; scratchM.emissiveIntensity = scrGlow * scr;
+  chromeM.roughness = lerp(.06, .2, scr); chromeM.color.set(scr > .5 ? '#cfd3d6' : '#eef3f8');
+  pSealsOld.forEach(s => s.visible = newSeals < .02); pSealsNew.forEach(s => { s.visible = newSeals > .02; s.scale.setScalar(Math.max(.01, newSeals)); });
+  glandSealOld.visible = newSeals < .02; glandSealNew.visible = newSeals > .02; glandSealNew.scale.setScalar(Math.max(.01, newSeals));
+  if (name === 'sellos') { const q = prog(u, .2, 1.0); if (q > 0 && q < 1) flySeals.forEach((s, i) => { s.visible = true; const r = ROD.position.clone().add(V(0, i < 2 ? (i ? .025 : -.025) : 0, 0));
+      if (i === 2) r.copy(NUT.position).add(V(0, .052, 0)); s.scale.setScalar(i === 2 ? .42 : 1); s.position.copy(r).add(V((i - 1) * .5 * q, Math.sin(q * Math.PI) * .25 - q * q * .6, .6 * q)); s.rotation.set(q * 6, 0, q * 4 * (i - 1)); }); }
+  if (name === 'inspeccion') { const q = ease(prog(u, .3, 3.4)); const y = ROD.position.y + ROD_L - q * (ROD_L + .05); laser.position.set(ROD.position.x, y, 0); laserGlow.position.copy(laser.position);
+    const r = y < ROD.position.y + .06 ? RI + .004 : .056; laser.scale.setScalar(r / .075); laserGlow.scale.setScalar(r / .075); }
+  if (name === 'pulido') { const c = V(ROD.position.x + .05, ROD.position.y + .62 + Math.sin(u * 2) * .2, .02); fill.position.copy(c).add(V(.1, 0, .2)); fill.intensity = 1.2;
+    sparks.forEach((s, i) => { const ph = (u * 2.2 + i / sparks.length) % 1; s.visible = u < D - .3; s.position.copy(c).add(V(ph * (.15 + (i % 5) * .05), (i % 7 - 3) * .02 * ph - ph * ph * .25, ph * .2)); s.scale.setScalar(.018 * (1 - ph) + .004); s.material.opacity = 1 - ph; }); }
+  renderer.render(scene, camera);
+  o2.drawImage(glc, 0, 0);
+  // gradación suave
+  if (!LIMPIO) overlay(t, name, u, D);
+};
+
+// ---------- textos (60-30-10: blanco/grafito + azul acero + naranja) ----------
+function txt(s, x, y, font, col, align = 'left', stroke = 0) { o2.font = font; o2.textAlign = align; o2.textBaseline = 'alphabetic';
+  if (stroke) { o2.lineJoin = 'round'; o2.lineWidth = stroke; o2.strokeStyle = 'rgba(8,10,12,.92)'; o2.strokeText(s, x, y); } o2.fillStyle = col; o2.fillText(s, x, y); }
+function pill(x, y, w, h, col, r = 14) { o2.beginPath(); o2.roundRect(x, y, w, h, r); o2.fillStyle = col; o2.fill(); }
+const KEY = new Set(GUION.palabras.map(w => w.toLowerCase()));
+const PASOS = { desarmado: ['1', 'DESARMADO'], inspeccion: ['2', 'INSPECCIÓN'], pulido: ['3', 'PULIDO Y CROMADO'], sellos: ['4', 'SELLOS NUEVOS'], prueba: ['5', 'ARMADO Y PRUEBA'] };
+function label(p3, text, sub, side, a) { if (a <= 0) return; const [x, y] = proj(p3); const lx = side > 0 ? x + 150 : x - 150, ly = y - 40;
+  o2.save(); o2.globalAlpha = a; o2.strokeStyle = NAR; o2.lineWidth = 4; o2.beginPath(); o2.moveTo(x, y); o2.lineTo(lx, ly); o2.stroke();
+  o2.beginPath(); o2.arc(x, y, 9, 0, 7); o2.fillStyle = NAR; o2.fill();
+  o2.font = '46px "Archivo Black"'; const w = Math.max(o2.measureText(text).width, 120) + 40, bx = side > 0 ? lx : lx - w;
+  pill(bx, ly - 52, w, 88, 'rgba(14,17,20,.9)', 12); o2.fillStyle = NAR; o2.fillRect(bx, ly - 52, 8, 88);
+  txt(text, bx + 24, ly - 4, '46px "Archivo Black"', TINTA); txt(sub, bx + 24, ly + 26, '600 22px "IBM Plex Mono"', '#9fb4c6'); o2.restore(); }
+function overlay(t, name, u, D) {
+  // viñeta
+  const vg = o2.createRadialGradient(W / 2, H * .45, H * .3, W / 2, H * .45, H * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); o2.fillStyle = vg; o2.fillRect(0, 0, W, H);
+  // barra de progreso
+  o2.fillStyle = 'rgba(255,255,255,.12)'; o2.fillRect(0, 0, W, 12); o2.fillStyle = NAR; o2.fillRect(0, 0, W * clamp(t / GUION.total), 12);
+  txt('MUESTRA', W - 40, 70, '600 26px "IBM Plex Mono"', 'rgba(255,255,255,.45)', 'right');
+  if (name === 'gancho') { const a = easeBack(prog(u, .1, .5)); o2.save(); o2.translate(W / 2, 330); o2.scale(a, a);
+    txt('¿TU CILINDRO', 0, 0, '128px Anton', TINTA, 'center', 18); txt('PIERDE ACEITE?', 0, 140, '128px Anton', NAR, 'center', 18); o2.restore();
+    if (u > 1) { const b = easeBack(prog(u, 1, 1.4)); o2.save(); o2.translate(W / 2, 1280); o2.scale(b, b); pill(-220, -50, 440, 76, ROJO, 38); txt('FUGA', 0, 8, '54px "Archivo Black"', '#fff', 'center'); o2.restore(); } }
+  if (name === 'partes') { const L = [[V(-RO + BARREL.position.x, 0, 0), 'BARRIL', 'barrel', -1, 1.6], [V(0, ROD.position.y + .5, 0), 'VÁSTAGO', 'chrome rod', 1, 2.0], [V(0, ROD.position.y, -.02), 'PISTÓN', 'piston', -1, 2.4], [V(.12, ROD.position.y + .025, 0), 'SELLOS', 'seals', 1, 2.8], [V(-.05, -.42, 0), 'ACEITE', 'hydraulic oil', 1, 3.2]];
+    L.forEach(([p, a, b, s, t0]) => label(p, a, b, s, easeOut(prog(u, t0, t0 + .3)))); }
+  if (name === 'falla') { const a = easeBack(prog(u, .2, .6)); o2.save(); o2.translate(W / 2, 1180); o2.scale(a, a);
+    pill(-430, -70, 860, 230, 'rgba(14,17,20,.92)', 18); o2.fillStyle = ROJO; o2.fillRect(-430, -70, 12, 230);
+    txt('VÁSTAGO RAYADO', -390, -5, '58px "Archivo Black"', TINTA); txt('→ SELLOS DAÑADOS', -390, 65, '50px "Archivo Black"', '#9fb4c6'); txt('→ FUGA', -390, 135, '50px "Archivo Black"', ROJO); o2.restore(); }
+  if (PASOS[name]) { const [n, s] = PASOS[name], a = easeOut(prog(u, 0, .35)); o2.save(); o2.globalAlpha = a; o2.translate(lerp(-300, 0, a), 0);
+    pill(50, 120, 150, 150, NAR, 20); txt('PASO', 125, 168, '600 26px "IBM Plex Mono"', '#1a0d03', 'center'); txt(n, 125, 250, '92px Anton', '#1a0d03', 'center');
+    txt(s, 230, 225, '82px Anton', TINTA, 'left', 14); txt(`${n} / 5`, 232, 268, '600 28px "IBM Plex Mono"', '#9fb4c6'); o2.restore(); }
+  if (name === 'inspeccion') { const rows = [['Ø VÁSTAGO', '50.00 mm', '✓', TINTA, .8], ['RAYÓN', '0.30 mm', '✗', ROJO, 1.8], ['SELLOS', 'DESGASTADOS', '✗', ROJO, 2.6]];
+    rows.forEach(([a, b, c, col, t0], i) => { const q = easeOut(prog(u, t0, t0 + .3)); if (q <= 0) return; o2.save(); o2.globalAlpha = q; const y = 1240 + i * 96;
+      pill(70, y - 62, 940, 84, 'rgba(14,17,20,.9)', 12); txt(a, 100, y - 8, '600 34px "IBM Plex Mono"', '#9fb4c6'); txt(b, 720, y - 8, '600 38px "IBM Plex Mono"', col, 'right'); txt(c, 960, y - 6, '50px "Archivo Black"', col, 'right'); o2.restore(); }); }
+  if (name === 'pulido' && u > 2.4) { const q = easeBack(prog(u, 2.4, 2.8)); o2.save(); o2.translate(W / 2, 1320); o2.scale(q, q); pill(-300, -60, 600, 100, NAR, 50); txt('COMO NUEVO', 0, 12, '58px "Archivo Black"', '#1a0d03', 'center'); o2.restore(); }
+  if (name === 'prueba' && u > 2.3) gauge(prog(u, 2.4, 3.6), u);
+  if (name === 'final') finalCard(u);
+  captions(t);
+}
+function gauge(q, u) { const cx = W / 2, cy = 1300, R = 190, a0 = Math.PI * .75, a1 = Math.PI * 2.25, p = easeOut(q) * .86;
+  o2.save(); pill(cx - 250, cy - 250, 500, 420, 'rgba(14,17,20,.92)', 26);
+  o2.lineWidth = 26; o2.lineCap = 'round'; o2.strokeStyle = 'rgba(255,255,255,.12)'; o2.beginPath(); o2.arc(cx, cy, R, a0, a1); o2.stroke();
+  o2.strokeStyle = NAR; o2.beginPath(); o2.arc(cx, cy, R, a0, a0 + (a1 - a0) * p); o2.stroke();
+  const an = a0 + (a1 - a0) * p; o2.strokeStyle = TINTA; o2.lineWidth = 8; o2.beginPath(); o2.moveTo(cx, cy); o2.lineTo(cx + Math.cos(an) * (R - 40), cy + Math.sin(an) * (R - 40)); o2.stroke();
+  o2.beginPath(); o2.arc(cx, cy, 16, 0, 7); o2.fillStyle = TINTA; o2.fill();
+  txt(String(Math.round(p / .86 * 3000)).padStart(4, ' '), cx, cy + 110, '84px Anton', TINTA, 'center'); txt('PSI', cx, cy + 150, '600 30px "IBM Plex Mono"', '#9fb4c6', 'center');
+  if (q >= 1) { const b = easeBack(prog(u, 3.6, 3.95)); o2.translate(cx, cy - 300); o2.scale(b, b); pill(-260, -55, 520, 100, NAR, 50); txt('✓ CERO FUGAS', 0, 16, '56px "Archivo Black"', '#1a0d03', 'center'); }
+  o2.restore(); }
+function finalCard(u) {
+  const a = ease(prog(u, 0, .6)); o2.save(); o2.globalAlpha = a * .55; o2.fillStyle = '#0b0d10'; o2.fillRect(0, 0, W, 760); o2.fillRect(0, 1380, W, 540); o2.restore();
+  const q = easeBack(prog(u, .1, .5)); o2.save(); o2.translate(W / 2, 250); o2.scale(q, q);
+  txt('REPARACIÓN Y', 0, 0, '104px Anton', TINTA, 'center', 16); txt('MANTENIMIENTO', 0, 120, '104px Anton', TINTA, 'center', 16); txt('DE CILINDROS HIDRÁULICOS', 0, 205, '62px Anton', NAR, 'center', 12); o2.restore();
+  const b = easeBack(prog(u, .7, 1.1)); o2.save(); o2.translate(W / 2, 1500); o2.scale(b, b);
+  o2.setLineDash([16, 12]); o2.strokeStyle = 'rgba(255,255,255,.55)'; o2.lineWidth = 4; o2.beginPath(); o2.roundRect(-260, -95, 520, 150, 20); o2.stroke(); o2.setLineDash([]);
+  txt('TU LOGO AQUÍ', 0, 0, '52px "Archivo Black"', 'rgba(255,255,255,.8)', 'center'); txt('NOMBRE DE LA EMPRESA', 0, 38, '600 26px "IBM Plex Mono"', '#9fb4c6', 'center'); o2.restore();
+  const c = easeBack(prog(u, 1.3, 1.7)); o2.save(); o2.translate(W / 2, 1690); o2.scale(c, c); pill(-300, -62, 600, 108, NAR, 54); txt('COTIZA HOY', 0, 14, '62px "Archivo Black"', '#1a0d03', 'center'); o2.restore();
+  txt('(000) 000-0000  ·  tuempresa.com', W / 2, 1810, '600 34px "IBM Plex Mono"', '#c8d4de', 'center');
+}
+function captions(t) {
+  if (shotAt(t)[0] === 'final') return;
+  const L = GUION.voz.findIndex((l, i) => { const d = window.TIEMPOS ? TIEMPOS[i] : l.dur; return t >= l.t && t < l.t + d + .15; }); if (L < 0) return;
+  const l = GUION.voz[L], d = window.TIEMPOS ? TIEMPOS[L] : l.dur, words = l.texto.split(' '), cur = Math.min(words.length - 1, Math.floor((t - l.t) / d * words.length));
+  o2.font = '58px "Archivo Black"'; const lines = []; let line = []; for (const w of words) { const test = [...line, w].join(' '); if (o2.measureText(test).width > 900 && line.length) { lines.push(line); line = [w]; } else line.push(w); } lines.push(line);
+  const y0 = (window.CAP_Y || 1585) - (lines.length - 1) * 36; let idx = 0;
+  lines.forEach((ln, li) => { const full = ln.join(' '); let x = W / 2 - o2.measureText(full).width / 2; const y = y0 + li * 74;
+    ln.forEach(w => { const ww = o2.measureText(w).width, clean = w.toLowerCase().replace(/[^a-záéíóúñü]/g, ''), isK = KEY.has(clean), on = idx === cur;
+      if (on) { pill(x - 10, y - 56, ww + 20, 72, isK ? NAR : AZUL, 12); }
+      txt(w, x, y, '58px "Archivo Black"', on ? (isK ? '#1a0d03' : '#fff') : (isK ? NAR : '#fff'), 'left', on ? 0 : 12); x += ww + o2.measureText(' ').width; idx++; }); });
+}
+window.ready = true;
+</script></body></html>

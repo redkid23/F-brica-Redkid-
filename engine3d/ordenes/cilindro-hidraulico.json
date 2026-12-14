@@ -1,0 +1,19 @@
+{
+  "titulo": "Muestra cliente: reparación de cilindros hidráulicos",
+  "acento": "es-US",
+  "intro": 0,
+  "total": 38.0,
+  "planos": [["gancho", 0, 3.5], ["partes", 3.5, 9.0], ["falla", 9.0, 13.0], ["desarmado", 13.0, 17.0], ["inspeccion", 17.0, 21.0], ["pulido", 21.0, 25.0], ["sellos", 25.0, 28.5], ["prueba", 28.5, 32.5], ["final", 32.5, 38.0]],
+  "voz": [
+    {"t": 0.3, "dur": 2.9, "texto": "¿Tu cilindro hidráulico pierde aceite?"},
+    {"t": 3.7, "dur": 5.1, "texto": "Por dentro tiene un barril, un pistón, el vástago y los sellos que aguantan la presión."},
+    {"t": 9.2, "dur": 3.6, "texto": "Si el vástago se raya, rompe los sellos y el aceite se escapa."},
+    {"t": 13.2, "dur": 3.0, "texto": "Primero lo desarmamos por completo."},
+    {"t": 17.2, "dur": 3.4, "texto": "Medimos cada pieza para encontrar el daño."},
+    {"t": 21.2, "dur": 3.6, "texto": "Pulimos y cromamos el vástago hasta dejarlo como nuevo."},
+    {"t": 25.2, "dur": 3.0, "texto": "Sellos nuevos, de la medida exacta."},
+    {"t": 28.7, "dur": 3.6, "texto": "Lo armamos y lo probamos a presión. Cero fugas."},
+    {"t": 32.8, "dur": 4.8, "texto": "Reparación y mantenimiento de cilindros hidráulicos. Cotiza hoy."}
+  ],
+  "palabras": ["aceite", "sellos", "presión", "raya", "fugas", "nuevo", "cotiza", "cromamos", "exacta", "daño", "hoy"]
+}
