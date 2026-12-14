@@ -5,7 +5,7 @@
 @font-face{font-family:"IBM Plex Mono";font-weight:600;src:url(fonts/IBMPlexMono.woff2)}
 @font-face{font-family:"Archivo Black";src:url(fonts/ArchivoBlack.woff2)}
 html,body{margin:0;background:#000}canvas{display:block}#gl{display:none}</style>
-<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/" } }</script>
+<script type="importmap">{ "imports": { "three": "./node_modules/three/build/three.module.js", "three/addons/": "./node_modules/three/examples/jsm/", "gsap": "./node_modules/gsap/index.js" } }</script>
 </head><body>
 <canvas id="gl" width="1080" height="1920"></canvas>
 <canvas id="out" width="1080" height="1920"></canvas>
@@ -15,15 +15,16 @@ html,body{margin:0;background:#000}canvas{display:block}#gl{display:none}</style
 // Colores 60-30-10: 60 grafito/acero neutro · 30 azul acero · 10 naranja de seguridad (sellos, palabras clave, botón)
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { gsap } from 'gsap';
 const Q = new URLSearchParams(location.search), LIMPIO = Q.get('limpio') === '1', T0 = Number(Q.get('t0') || 0);
 const GUION = await (await fetch('ordenes/cilindro-hidraulico.json')).json();
 await Promise.all(['80px Anton', '600 40px "IBM Plex Mono"', '40px "Archivo Black"'].map(f => document.fonts.load(f)));
 
 const W = 1080, H = 1920, NAR = '#ff7a1a', AZUL = '#4b6a84', ROJO = '#e5322d', TINTA = '#f2f2ee';
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), lerp = (a, b, p) => a + (b - a) * p;
-const prog = (t, a, b) => clamp((t - a) / (b - a)), ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-const easeOut = p => 1 - Math.pow(1 - p, 3);
-const easeBack = p => { if (p <= 0) return 0; if (p >= 1) return 1; const c1 = 1.70158, c3 = c1 + 1; return 1 + c3 * Math.pow(p - 1, 3) + c1 * Math.pow(p - 1, 2); };
+const prog = (t, a, b) => clamp((t - a) / (b - a)), ease = gsap.parseEase('power3.inOut');
+const easeOut = gsap.parseEase('expo.out');
+const easeBack = gsap.parseEase('expo.out');   // sin rebote por reflejo (regla de Impeccable)
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 let seed = 3; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -219,72 +220,87 @@ window.render = function (tt) {
   if (!LIMPIO) overlay(t, name, u, D);
 };
 
-// ---------- textos (60-30-10: blanco/grafito + azul acero + naranja) ----------
+// ---------- textos ----------
+// Reglas aplicadas (Impeccable): sin barras laterales en tarjetas, íconos dibujados (no glifos), monoespaciada solo para medidas,
+// sombras con desplazamiento y desenfoque, entradas expo.out de GSAP con revelado por máscara, todo fuera de la zona de botones
+// de Instagram/TikTok (abajo ~330 px y derecha ~140 px).
+const SAFE_R = W - 150, CAP_Y = 1380, DISP = 'Anton', SANS = '"Archivo Black"', MONO = '600 {s}px "IBM Plex Mono"';
 function txt(s, x, y, font, col, align = 'left', stroke = 0) { o2.font = font; o2.textAlign = align; o2.textBaseline = 'alphabetic';
-  if (stroke) { o2.lineJoin = 'round'; o2.lineWidth = stroke; o2.strokeStyle = 'rgba(8,10,12,.92)'; o2.strokeText(s, x, y); } o2.fillStyle = col; o2.fillText(s, x, y); }
-function pill(x, y, w, h, col, r = 14) { o2.beginPath(); o2.roundRect(x, y, w, h, r); o2.fillStyle = col; o2.fill(); }
+  o2.save(); o2.shadowColor = 'rgba(0,0,0,.55)'; o2.shadowBlur = 18; o2.shadowOffsetY = 6;
+  if (stroke) { o2.lineJoin = 'round'; o2.lineWidth = stroke; o2.strokeStyle = 'rgba(8,10,12,.85)'; o2.strokeText(s, x, y); o2.shadowColor = 'transparent'; }
+  o2.fillStyle = col; o2.fillText(s, x, y); o2.restore(); }
+function panel(x, y, w, h, { fill = 'rgba(16,19,23,.92)', border = 'rgba(255,255,255,.10)', r = 18 } = {}) {
+  o2.save(); o2.shadowColor = 'rgba(0,0,0,.5)'; o2.shadowBlur = 34; o2.shadowOffsetY = 12; o2.beginPath(); o2.roundRect(x, y, w, h, r); o2.fillStyle = fill; o2.fill(); o2.restore();
+  o2.beginPath(); o2.roundRect(x + 1, y + 1, w - 2, h - 2, r); o2.lineWidth = 2; o2.strokeStyle = border; o2.stroke(); }
+function pill(x, y, w, h, col, r = 14) { panel(x, y, w, h, { fill: col, border: 'rgba(255,255,255,.18)', r }); }
+// revelado: máscara que se abre + subida corta, curva expo.out (un solo gesto, sin rebote)
+function reveal(q, x, y, w, h, fn) { if (q <= 0) return; const e = easeOut(q); o2.save(); o2.globalAlpha = Math.min(1, q * 2.5);
+  o2.beginPath(); o2.rect(x - 40, y - 40 + (1 - e) * 30, (w + 80) * e, h + 80); o2.clip(); o2.translate(0, (1 - e) * 26); fn(); o2.restore(); }
+function iconCheck(cx, cy, s, col) { o2.save(); o2.strokeStyle = col; o2.lineWidth = s * .16; o2.lineCap = o2.lineJoin = 'round'; o2.beginPath(); o2.moveTo(cx - s * .38, cy); o2.lineTo(cx - s * .1, cy + s * .28); o2.lineTo(cx + s * .4, cy - s * .3); o2.stroke(); o2.restore(); }
+function iconCross(cx, cy, s, col) { o2.save(); o2.strokeStyle = col; o2.lineWidth = s * .16; o2.lineCap = 'round'; o2.beginPath(); o2.moveTo(cx - s * .3, cy - s * .3); o2.lineTo(cx + s * .3, cy + s * .3); o2.moveTo(cx + s * .3, cy - s * .3); o2.lineTo(cx - s * .3, cy + s * .3); o2.stroke(); o2.restore(); }
+function iconDrop(cx, cy, s, col) { o2.save(); o2.fillStyle = col; o2.beginPath(); o2.moveTo(cx, cy - s * .55); o2.bezierCurveTo(cx + s * .45, cy - s * .05, cx + s * .4, cy + s * .45, cx, cy + s * .45); o2.bezierCurveTo(cx - s * .4, cy + s * .45, cx - s * .45, cy - s * .05, cx, cy - s * .55); o2.fill(); o2.restore(); }
 const KEY = new Set(GUION.palabras.map(w => w.toLowerCase()));
 const PASOS = { desarmado: ['1', 'DESARMADO'], inspeccion: ['2', 'INSPECCIÓN'], pulido: ['3', 'PULIDO Y CROMADO'], sellos: ['4', 'SELLOS NUEVOS'], prueba: ['5', 'ARMADO Y PRUEBA'] };
-function label(p3, text, sub, side, a) { if (a <= 0) return; const [x, y] = proj(p3); const lx = side > 0 ? x + 150 : x - 150, ly = y - 40;
-  o2.save(); o2.globalAlpha = a; o2.strokeStyle = NAR; o2.lineWidth = 4; o2.beginPath(); o2.moveTo(x, y); o2.lineTo(lx, ly); o2.stroke();
-  o2.beginPath(); o2.arc(x, y, 9, 0, 7); o2.fillStyle = NAR; o2.fill();
-  o2.font = '46px "Archivo Black"'; const w = Math.max(o2.measureText(text).width, 120) + 40, bx = side > 0 ? lx : lx - w;
-  pill(bx, ly - 52, w, 88, 'rgba(14,17,20,.9)', 12); o2.fillStyle = NAR; o2.fillRect(bx, ly - 52, 8, 88);
-  txt(text, bx + 24, ly - 4, '46px "Archivo Black"', TINTA); txt(sub, bx + 24, ly + 26, '600 22px "IBM Plex Mono"', '#9fb4c6'); o2.restore(); }
+function label(p3, text, sub, side, a) { if (a <= 0) return; const [x, y] = proj(p3);
+  o2.font = `44px ${SANS}`; const w = Math.max(o2.measureText(text).width, 140) + 48;
+  let bx = side > 0 ? x + 120 : x - 120 - w; bx = clamp(bx, 40, SAFE_R - w); const by = y - 92, lx = side > 0 ? bx : bx + w;
+  const e = easeOut(a); o2.save(); o2.globalAlpha = Math.min(1, a * 2);
+  o2.strokeStyle = NAR; o2.lineWidth = 4; o2.beginPath(); o2.moveTo(x, y); o2.lineTo(x + (lx - x) * e, y + (by + 44 - y) * e); o2.stroke();
+  o2.beginPath(); o2.arc(x, y, 9, 0, 7); o2.fillStyle = NAR; o2.fill(); o2.restore();
+  reveal(prog(a, .25, 1), bx, by, w, 88, () => { panel(bx, by, w, 88, { border: 'rgba(255,122,26,.75)', r: 14 });
+    txt(text, bx + 24, by + 48, `44px ${SANS}`, TINTA); txt(sub, bx + 24, by + 74, `20px ${SANS}`, '#9fb4c6'); }); }
 function overlay(t, name, u, D) {
-  // viñeta
   const vg = o2.createRadialGradient(W / 2, H * .45, H * .3, W / 2, H * .45, H * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.55)'); o2.fillStyle = vg; o2.fillRect(0, 0, W, H);
-  // barra de progreso
-  o2.fillStyle = 'rgba(255,255,255,.12)'; o2.fillRect(0, 0, W, 12); o2.fillStyle = NAR; o2.fillRect(0, 0, W * clamp(t / GUION.total), 12);
-  txt('MUESTRA', W - 40, 70, '600 26px "IBM Plex Mono"', 'rgba(255,255,255,.45)', 'right');
-  if (name === 'gancho') { const a = easeBack(prog(u, .1, .5)); o2.save(); o2.translate(W / 2, 330); o2.scale(a, a);
-    txt('¿TU CILINDRO', 0, 0, '128px Anton', TINTA, 'center', 18); txt('PIERDE ACEITE?', 0, 140, '128px Anton', NAR, 'center', 18); o2.restore();
-    if (u > 1) { const b = easeBack(prog(u, 1, 1.4)); o2.save(); o2.translate(W / 2, 1280); o2.scale(b, b); pill(-220, -50, 440, 76, ROJO, 38); txt('FUGA', 0, 8, '54px "Archivo Black"', '#fff', 'center'); o2.restore(); } }
+  o2.fillStyle = 'rgba(255,255,255,.12)'; o2.fillRect(0, 0, W, 10); o2.fillStyle = NAR; o2.fillRect(0, 0, W * clamp(t / GUION.total), 10);
+  txt('MUESTRA', SAFE_R, 72, `24px ${SANS}`, 'rgba(255,255,255,.45)', 'right');
+  if (name === 'gancho') {
+    reveal(prog(u, .1, .8), 60, 190, 960, 300, () => { txt('¿TU CILINDRO', W / 2, 300, `128px ${DISP}`, TINTA, 'center'); txt('PIERDE ACEITE?', W / 2, 440, `128px ${DISP}`, NAR, 'center'); });
+    reveal(prog(u, 1.0, 1.6), 360, 1150, 360, 84, () => { pill(360, 1150, 360, 84, ROJO, 42); iconDrop(425, 1193, 44, '#fff'); txt('FUGA', 560, 1212, `54px ${SANS}`, '#fff', 'center'); }); }
   if (name === 'partes') { const L = [[V(-RO + BARREL.position.x, 0, 0), 'BARRIL', 'barrel', -1, 1.6], [V(0, ROD.position.y + .5, 0), 'VÁSTAGO', 'chrome rod', 1, 2.0], [V(0, ROD.position.y, -.02), 'PISTÓN', 'piston', -1, 2.4], [V(.12, ROD.position.y + .025, 0), 'SELLOS', 'seals', 1, 2.8], [V(-.05, -.42, 0), 'ACEITE', 'hydraulic oil', 1, 3.2]];
-    L.forEach(([p, a, b, s, t0]) => label(p, a, b, s, easeOut(prog(u, t0, t0 + .3)))); }
-  if (name === 'falla') { const a = easeBack(prog(u, .2, .6)); o2.save(); o2.translate(W / 2, 1180); o2.scale(a, a);
-    pill(-430, -70, 860, 230, 'rgba(14,17,20,.92)', 18); o2.fillStyle = ROJO; o2.fillRect(-430, -70, 12, 230);
-    txt('VÁSTAGO RAYADO', -390, -5, '58px "Archivo Black"', TINTA); txt('→ SELLOS DAÑADOS', -390, 65, '50px "Archivo Black"', '#9fb4c6'); txt('→ FUGA', -390, 135, '50px "Archivo Black"', ROJO); o2.restore(); }
-  if (PASOS[name]) { const [n, s] = PASOS[name], a = easeOut(prog(u, 0, .35)); o2.save(); o2.globalAlpha = a; o2.translate(lerp(-300, 0, a), 0);
-    pill(50, 120, 150, 150, NAR, 20); txt('PASO', 125, 168, '600 26px "IBM Plex Mono"', '#1a0d03', 'center'); txt(n, 125, 250, '92px Anton', '#1a0d03', 'center');
-    txt(s, 230, 225, '82px Anton', TINTA, 'left', 14); txt(`${n} / 5`, 232, 268, '600 28px "IBM Plex Mono"', '#9fb4c6'); o2.restore(); }
-  if (name === 'inspeccion') { const rows = [['Ø VÁSTAGO', '50.00 mm', '✓', TINTA, .8], ['RAYÓN', '0.30 mm', '✗', ROJO, 1.8], ['SELLOS', 'DESGASTADOS', '✗', ROJO, 2.6]];
-    rows.forEach(([a, b, c, col, t0], i) => { const q = easeOut(prog(u, t0, t0 + .3)); if (q <= 0) return; o2.save(); o2.globalAlpha = q; const y = 1240 + i * 96;
-      pill(70, y - 62, 940, 84, 'rgba(14,17,20,.9)', 12); txt(a, 100, y - 8, '600 34px "IBM Plex Mono"', '#9fb4c6'); txt(b, 720, y - 8, '600 38px "IBM Plex Mono"', col, 'right'); txt(c, 960, y - 6, '50px "Archivo Black"', col, 'right'); o2.restore(); }); }
-  if (name === 'pulido' && u > 2.4) { const q = easeBack(prog(u, 2.4, 2.8)); o2.save(); o2.translate(W / 2, 1320); o2.scale(q, q); pill(-300, -60, 600, 100, NAR, 50); txt('COMO NUEVO', 0, 12, '58px "Archivo Black"', '#1a0d03', 'center'); o2.restore(); }
+    L.forEach(([p, a, b, s, t0]) => label(p, a, b, s, prog(u, t0, t0 + .55))); }
+  if (name === 'falla') reveal(prog(u, .2, .9), 90, 960, 870, 230, () => {
+    panel(90, 960, 870, 230, { border: 'rgba(229,50,45,.85)' });
+    txt('VÁSTAGO RAYADO', 130, 1028, `56px ${SANS}`, TINTA); txt('→ SELLOS DAÑADOS', 130, 1096, `48px ${SANS}`, '#9fb4c6'); txt('→ FUGA', 130, 1162, `48px ${SANS}`, ROJO); });
+  if (PASOS[name]) { const [n, s] = PASOS[name];
+    reveal(prog(u, 0, .7), 50, 130, 900, 150, () => { pill(50, 130, 140, 140, NAR, 22); txt(n, 120, 243, `104px ${DISP}`, '#1a0d03', 'center');
+      txt(s, 222, 240, `86px ${DISP}`, TINTA); }); }
+  if (name === 'inspeccion') { const rows = [['Ø VÁSTAGO', '50.00 mm', true, .8], ['RAYÓN', '0.30 mm', false, 1.8], ['SELLOS', 'DESGASTADOS', false, 2.6]];
+    rows.forEach(([a, b, ok, t0], i) => { const y = 950 + i * 98;
+      reveal(prog(u, t0, t0 + .6), 70, y, SAFE_R - 70, 84, () => { panel(70, y, SAFE_R - 70, 84, { border: ok ? 'rgba(255,255,255,.14)' : 'rgba(229,50,45,.6)', r: 14 });
+        txt(a, 100, y + 54, `30px ${SANS}`, '#9fb4c6'); txt(b, SAFE_R - 100, y + 54, /\d/.test(b) ? MONO.replace('{s}', 36) : `30px ${SANS}`, ok ? TINTA : ROJO, 'right');
+        (ok ? iconCheck : iconCross)(SAFE_R - 46, y + 42, 36, ok ? NAR : ROJO); }); }); }
+  if (name === 'pulido') reveal(prog(u, 2.4, 3.0), 260, 1130, 560, 100, () => { pill(260, 1130, 560, 100, NAR, 50); iconCheck(330, 1180, 46, '#1a0d03'); txt('COMO NUEVO', 570, 1201, `56px ${SANS}`, '#1a0d03', 'center'); });
   if (name === 'prueba' && u > 2.3) gauge(prog(u, 2.4, 3.6), u);
   if (name === 'final') finalCard(u);
   captions(t);
 }
-function gauge(q, u) { const cx = W / 2, cy = 1300, R = 190, a0 = Math.PI * .75, a1 = Math.PI * 2.25, p = easeOut(q) * .86;
-  o2.save(); pill(cx - 250, cy - 250, 500, 420, 'rgba(14,17,20,.92)', 26);
-  o2.lineWidth = 26; o2.lineCap = 'round'; o2.strokeStyle = 'rgba(255,255,255,.12)'; o2.beginPath(); o2.arc(cx, cy, R, a0, a1); o2.stroke();
-  o2.strokeStyle = NAR; o2.beginPath(); o2.arc(cx, cy, R, a0, a0 + (a1 - a0) * p); o2.stroke();
-  const an = a0 + (a1 - a0) * p; o2.strokeStyle = TINTA; o2.lineWidth = 8; o2.beginPath(); o2.moveTo(cx, cy); o2.lineTo(cx + Math.cos(an) * (R - 40), cy + Math.sin(an) * (R - 40)); o2.stroke();
-  o2.beginPath(); o2.arc(cx, cy, 16, 0, 7); o2.fillStyle = TINTA; o2.fill();
-  txt(String(Math.round(p / .86 * 3000)).padStart(4, ' '), cx, cy + 110, '84px Anton', TINTA, 'center'); txt('PSI', cx, cy + 150, '600 30px "IBM Plex Mono"', '#9fb4c6', 'center');
-  if (q >= 1) { const b = easeBack(prog(u, 3.6, 3.95)); o2.translate(cx, cy - 300); o2.scale(b, b); pill(-260, -55, 520, 100, NAR, 50); txt('✓ CERO FUGAS', 0, 16, '56px "Archivo Black"', '#1a0d03', 'center'); }
-  o2.restore(); }
+function gauge(q, u) { const cx = W / 2, cy = 1080, R = 150, a0 = Math.PI * .75, a1 = Math.PI * 2.25, p = easeOut(q) * .86;
+  reveal(Math.min(1, q * 3), cx - 220, cy - 200, 440, 360, () => {
+    panel(cx - 220, cy - 200, 440, 360, { r: 26 });
+    o2.save(); o2.lineWidth = 22; o2.lineCap = 'round'; o2.strokeStyle = 'rgba(255,255,255,.12)'; o2.beginPath(); o2.arc(cx, cy, R, a0, a1); o2.stroke();
+    o2.strokeStyle = NAR; o2.beginPath(); o2.arc(cx, cy, R, a0, a0 + (a1 - a0) * p); o2.stroke();
+    const an = a0 + (a1 - a0) * p; o2.strokeStyle = TINTA; o2.lineWidth = 7; o2.beginPath(); o2.moveTo(cx, cy); o2.lineTo(cx + Math.cos(an) * (R - 34), cy + Math.sin(an) * (R - 34)); o2.stroke();
+    o2.beginPath(); o2.arc(cx, cy, 13, 0, 7); o2.fillStyle = TINTA; o2.fill(); o2.restore();
+    txt(String(Math.round(p / .86 * 3000)), cx, cy + 96, MONO.replace('{s}', 64), TINTA, 'center'); txt('PSI', cx, cy + 136, `26px ${SANS}`, '#9fb4c6', 'center'); });
+  reveal(prog(u, 3.6, 4.1), cx - 270, cy - 330, 540, 100, () => { pill(cx - 270, cy - 330, 540, 100, NAR, 50); iconCheck(cx - 210, cy - 280, 46, '#1a0d03'); txt('CERO FUGAS', cx + 30, cy - 259, `56px ${SANS}`, '#1a0d03', 'center'); }); }
 function finalCard(u) {
-  const a = ease(prog(u, 0, .6)); o2.save(); o2.globalAlpha = a * .55; o2.fillStyle = '#0b0d10'; o2.fillRect(0, 0, W, 760); o2.fillRect(0, 1380, W, 540); o2.restore();
-  const q = easeBack(prog(u, .1, .5)); o2.save(); o2.translate(W / 2, 250); o2.scale(q, q);
-  txt('REPARACIÓN Y', 0, 0, '104px Anton', TINTA, 'center', 16); txt('MANTENIMIENTO', 0, 120, '104px Anton', TINTA, 'center', 16); txt('DE CILINDROS HIDRÁULICOS', 0, 205, '62px Anton', NAR, 'center', 12); o2.restore();
-  const b = easeBack(prog(u, .7, 1.1)); o2.save(); o2.translate(W / 2, 1500); o2.scale(b, b);
-  o2.setLineDash([16, 12]); o2.strokeStyle = 'rgba(255,255,255,.55)'; o2.lineWidth = 4; o2.beginPath(); o2.roundRect(-260, -95, 520, 150, 20); o2.stroke(); o2.setLineDash([]);
-  txt('TU LOGO AQUÍ', 0, 0, '52px "Archivo Black"', 'rgba(255,255,255,.8)', 'center'); txt('NOMBRE DE LA EMPRESA', 0, 38, '600 26px "IBM Plex Mono"', '#9fb4c6', 'center'); o2.restore();
-  const c = easeBack(prog(u, 1.3, 1.7)); o2.save(); o2.translate(W / 2, 1690); o2.scale(c, c); pill(-300, -62, 600, 108, NAR, 54); txt('COTIZA HOY', 0, 14, '62px "Archivo Black"', '#1a0d03', 'center'); o2.restore();
-  txt('(000) 000-0000  ·  tuempresa.com', W / 2, 1810, '600 34px "IBM Plex Mono"', '#c8d4de', 'center');
+  const a = easeOut(prog(u, 0, .8)); o2.save(); o2.globalAlpha = a * .6; o2.fillStyle = '#0b0d10'; o2.fillRect(0, 0, W, 560); o2.fillRect(0, 1020, W, 900); o2.restore();
+  reveal(prog(u, .1, .9), 60, 150, 960, 330, () => { txt('REPARACIÓN Y', W / 2, 250, `104px ${DISP}`, TINTA, 'center'); txt('MANTENIMIENTO', W / 2, 370, `104px ${DISP}`, TINTA, 'center'); txt('DE CILINDROS HIDRÁULICOS', W / 2, 455, `62px ${DISP}`, NAR, 'center'); });
+  reveal(prog(u, .7, 1.4), 270, 1080, 540, 150, () => { o2.save(); o2.setLineDash([16, 12]); o2.strokeStyle = 'rgba(255,255,255,.55)'; o2.lineWidth = 3; o2.beginPath(); o2.roundRect(270, 1080, 540, 150, 20); o2.stroke(); o2.restore();
+    txt('TU LOGO AQUÍ', W / 2, 1160, `50px ${SANS}`, 'rgba(255,255,255,.85)', 'center'); txt('NOMBRE DE LA EMPRESA', W / 2, 1200, `24px ${SANS}`, '#9fb4c6', 'center'); });
+  reveal(prog(u, 1.2, 1.9), 240, 1280, 600, 110, () => { pill(240, 1280, 600, 110, NAR, 55); txt('COTIZA HOY', W / 2, 1357, `62px ${SANS}`, '#1a0d03', 'center'); });
+  reveal(prog(u, 1.5, 2.2), 140, 1420, 800, 60, () => txt('(000) 000-0000  ·  tuempresa.com', W / 2, 1462, `36px ${SANS}`, '#c8d4de', 'center'));
 }
 function captions(t) {
   if (shotAt(t)[0] === 'final') return;
   const L = GUION.voz.findIndex((l, i) => { const d = window.TIEMPOS ? TIEMPOS[i] : l.dur; return t >= l.t && t < l.t + d + .15; }); if (L < 0) return;
   const l = GUION.voz[L], d = window.TIEMPOS ? TIEMPOS[L] : l.dur, words = l.texto.split(' '), cur = Math.min(words.length - 1, Math.floor((t - l.t) / d * words.length));
-  o2.font = '58px "Archivo Black"'; const lines = []; let line = []; for (const w of words) { const test = [...line, w].join(' '); if (o2.measureText(test).width > 900 && line.length) { lines.push(line); line = [w]; } else line.push(w); } lines.push(line);
-  const y0 = (window.CAP_Y || 1585) - (lines.length - 1) * 36; let idx = 0;
-  lines.forEach((ln, li) => { const full = ln.join(' '); let x = W / 2 - o2.measureText(full).width / 2; const y = y0 + li * 74;
-    ln.forEach(w => { const ww = o2.measureText(w).width, clean = w.toLowerCase().replace(/[^a-záéíóúñü]/g, ''), isK = KEY.has(clean), on = idx === cur;
-      if (on) { pill(x - 10, y - 56, ww + 20, 72, isK ? NAR : AZUL, 12); }
-      txt(w, x, y, '58px "Archivo Black"', on ? (isK ? '#1a0d03' : '#fff') : (isK ? NAR : '#fff'), 'left', on ? 0 : 12); x += ww + o2.measureText(' ').width; idx++; }); });
+  const F = `56px ${SANS}`; o2.font = F; const lines = []; let line = []; for (const w of words) { const test = [...line, w].join(' '); if (o2.measureText(test).width > 820 && line.length) { lines.push(line); line = [w]; } else line.push(w); } lines.push(line);
+  const y0 = CAP_Y - (lines.length > 2 ? 36 : 0); let idx = 0; const cx = (40 + SAFE_R) / 2 + 20;
+  lines.forEach((ln, li) => { o2.font = F; const full = ln.join(' '); let x = cx - o2.measureText(full).width / 2; const y = y0 + li * 72;
+    ln.forEach(w => { o2.font = F; const ww = o2.measureText(w).width, clean = w.toLowerCase().replace(/[^a-záéíóúñü]/g, ''), isK = KEY.has(clean), on = idx === cur;
+      if (on) { o2.save(); o2.beginPath(); o2.roundRect(x - 10, y - 54, ww + 20, 70, 12); o2.fillStyle = isK ? NAR : AZUL; o2.fill(); o2.restore(); }
+      txt(w, x, y, F, on ? (isK ? '#1a0d03' : '#fff') : (isK ? NAR : '#fff'), 'left', on ? 0 : 10); x += ww + o2.measureText(' ').width; idx++; }); });
 }
 window.ready = true;
 </script></body></html>

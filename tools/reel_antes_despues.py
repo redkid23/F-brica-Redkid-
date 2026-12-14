@@ -34,6 +34,8 @@ def ffprobe_dur(p):
 def shadow_text(d, xy, s, font, fill, anchor='mm', sw=10):
     d.text(xy, s, font=font, fill=fill, anchor=anchor, stroke_width=sw, stroke_fill=(8, 10, 12, 235))
 def pill(d, box, col, r=40): d.rounded_rectangle(box, r, fill=col)
+def check(d, cx, cy, s, col):   # ícono dibujado (no glifo ✓)
+    d.line([(cx - s * .38, cy), (cx - s * .1, cy + s * .28), (cx + s * .4, cy - s * .3)], fill=col, width=int(s * .16), joint='curve')
 def base():
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
     for y in range(0, 420):   # degradado arriba para que el texto se lea sobre cualquier video
@@ -45,13 +47,14 @@ def tag(d, txt, col, y=150):
 
 segs = []   # (clip, dur, overlay_png)
 def overlay_antes():
-    im, d = base(); tag(d, 'ANTES', ROJO); shadow_text(d, (W / 2, 1450), A.gancho, f(FB, 110), TINTA); return im
+    im, d = base(); tag(d, 'ANTES', ROJO); shadow_text(d, (W / 2, 1250), A.gancho, f(FB, 110), TINTA); return im
 def overlay_paso(i, n, txt):
     im, d = base(); pill(d, (60, 150, 200, 290), NAR, 22); d.text((130, 220), str(i), font=f(FB, 92), fill=(26, 13, 3), anchor='mm')
     shadow_text(d, (230, 220), txt.upper(), f(FB, 76), TINTA, anchor='lm'); d.text((232, 290), f'PASO {i} / {n}', font=f(FM, 30), fill=(170, 190, 206), anchor='lm'); return im
 def overlay_despues():
-    im, d = base(); tag(d, 'DESPUÉS', NAR); shadow_text(d, (W / 2, 1450), A.final, f(FB, 110), TINTA)
-    fnt = f(FB, 60); w = d.textlength('✓ CERO FUGAS', font=fnt) + 90; pill(d, ((W - w) / 2, 1560, (W + w) / 2, 1665), NAR, 52); d.text((W / 2, 1612), '✓ CERO FUGAS', font=fnt, fill=(26, 13, 3), anchor='mm'); return im
+    im, d = base(); tag(d, 'DESPUÉS', NAR); shadow_text(d, (W / 2, 1250), A.final, f(FB, 110), TINTA)
+    fnt = f(FB, 60); tw = d.textlength('CERO FUGAS', font=fnt); w = tw + 150; x0 = (W - w) / 2; pill(d, (x0, 1340, x0 + w, 1445), NAR, 52)
+    check(d, x0 + 62, 1392, 44, (26, 13, 3)); d.text((x0 + 105 + tw / 2, 1394), 'CERO FUGAS', font=fnt, fill=(26, 13, 3), anchor='mm'); return im
 def tarjeta_final():
     im = Image.new('RGB', (W, H), (16, 19, 23)); d = ImageDraw.Draw(im)
     for y in range(H): d.line([(0, y), (W, y)], fill=(int(16 + 12 * y / H), int(19 + 16 * y / H), int(23 + 22 * y / H)))
