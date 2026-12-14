@@ -43,8 +43,8 @@ contracts   = input.int(1, "Contratos MGC", minval = 1, group = grpX)
 maxRisk     = input.float(0, "Riesgo máximo por operación ($) · 0 = sin límite", group = grpX)
 
 grpV = "Pantalla"
-panelPos = input.string("Arriba a la izquierda", "Posición del panel de resultados", options = ["Arriba a la izquierda", "Arriba a la derecha", "Centro a la izquierda", "Centro a la derecha", "Abajo a la izquierda", "Abajo a la derecha"], group = grpV)
-planPos  = input.string("Abajo al centro", "Posición de 'qué hacer ahora'", options = ["Abajo al centro", "Arriba al centro", "Abajo a la izquierda", "Abajo a la derecha"], group = grpV)
+panelPos = input.string("Centro a la derecha", "Posición del panel de resultados", options = ["Arriba a la izquierda", "Arriba a la derecha", "Centro a la izquierda", "Centro a la derecha", "Abajo a la izquierda", "Abajo a la derecha"], group = grpV)
+planPos  = input.string("Arriba al centro", "Posición de 'qué hacer ahora'", options = ["Abajo al centro", "Arriba al centro", "Abajo a la izquierda", "Abajo a la derecha"], group = grpV)
 txtSize  = input.string("Normal", "Tamaño del texto", options = ["Pequeño", "Normal", "Grande"], group = grpV)
 showLbl  = input.bool(true, "Mostrar también el resumen junto a la última vela", group = grpV)
 posOf(x) => x == "Arriba a la izquierda" ? position.top_left : x == "Arriba a la derecha" ? position.top_right : x == "Centro a la izquierda" ? position.middle_left : x == "Centro a la derecha" ? position.middle_right : x == "Abajo a la izquierda" ? position.bottom_left : x == "Abajo a la derecha" ? position.bottom_right : x == "Arriba al centro" ? position.top_center : position.bottom_center
@@ -185,19 +185,19 @@ if (newLong or newShort) and strategy.position_size == 0 and (dir == -1 ? trendD
 // ----- Gráfico -----
 showPlan = dir != 0
 inPos    = strategy.position_size != 0
-plot(showPlan ? A : na,            "1 (stop)",    color = color.new(color.red, 30),    style = plot.style_linebr)
-plot(showPlan ? fibAt(0.786) : na, "0,786",       color = color.new(color.orange, 50), style = plot.style_linebr)
-plot(showPlan ? lvl : na,          "0,618",       color = color.yellow, style = plot.style_linebr, linewidth = 2)
-plot(showPlan ? fibAt(0.5) : na,   "0,5",         color = color.new(color.gray, 50),   style = plot.style_linebr)
-plot(showPlan ? Z : na,            "0 (objetivo)", color = color.new(color.teal, 30),  style = plot.style_linebr)
-plot(inPos ? pE : na, "Entrada",  color = color.blue,   style = plot.style_linebr, linewidth = 2)
-plot(inPos ? pS : na, "Stop",     color = color.orange, style = plot.style_linebr, linewidth = 2)
-plot(inPos ? pT : na, "Objetivo", color = color.purple, style = plot.style_linebr, linewidth = 2)
+plot(showPlan ? A : na,            "1 (stop)",    color = color.new(color.red, 30),    style = plot.style_linebr, display = display.pane)
+plot(showPlan ? fibAt(0.786) : na, "0,786",       color = color.new(color.orange, 50), style = plot.style_linebr, display = display.pane)
+plot(showPlan ? lvl : na,          "0,618",       color = color.yellow, style = plot.style_linebr, linewidth = 2, display = display.pane)
+plot(showPlan ? fibAt(0.5) : na,   "0,5",         color = color.new(color.gray, 50),   style = plot.style_linebr, display = display.pane)
+plot(showPlan ? Z : na,            "0 (objetivo)", color = color.new(color.teal, 30),  style = plot.style_linebr, display = display.pane)
+plot(inPos ? pE : na, "Entrada",  color = color.blue,   style = plot.style_linebr, linewidth = 2, display = display.pane)
+plot(inPos ? pS : na, "Stop",     color = color.orange, style = plot.style_linebr, linewidth = 2, display = display.pane)
+plot(inPos ? pT : na, "Objetivo", color = color.purple, style = plot.style_linebr, linewidth = 2, display = display.pane)
 bgcolor(useNews and newsDay ? color.new(color.red, 92) : na, title = "Día de noticias")
 
 // ----- Etiqueta: qué hacer ahora -----
 var table plan = table.new(posOf(planPos), 2, 5, border_width = 1, frame_color = color.gray, frame_width = 1)
-if barstate.islast
+if barstate.islast or barstate.islastconfirmedhistory
     string status = ""
     color  stCol  = color.gray
     if strategy.position_size > 0
@@ -239,7 +239,7 @@ if barstate.islast
 var int tStart = time
 var table panel = table.new(posOf(panelPos), 2, 12, bgcolor = color.new(color.black, 10), border_width = 1, frame_color = color.gray, frame_width = 1)
 fmt(x, pat) => na(x) ? "—" : str.tostring(x, pat)
-if barstate.islast
+if barstate.islast or barstate.islastconfirmedhistory
     nTr = strategy.closedtrades
     pf  = strategy.grossloss > 0 ? strategy.grossprofit / strategy.grossloss : na
     wr  = nTr > 0 ? 100.0 * strategy.wintrades / nTr : na
@@ -271,9 +271,17 @@ if barstate.islast
 
 // ----- Resumen junto a la última vela (por si el panel no se ve en el celular) -----
 var label lbl = na
-if barstate.islast and showLbl
+if (barstate.islast or barstate.islastconfirmedhistory) and showLbl
     label.delete(lbl)
     nT = strategy.closedtrades
     txt = "MI FIBO · " + str.tostring(nT) + " op. · " + (nT > 0 ? str.tostring(100.0 * strategy.wintrades / nT, "0") + "% gan." : "sin operaciones aún") +
          "\nNeto $" + str.tostring(strategy.netprofit, "#,##0") + " · Impulsos " + str.tostring(nImp) + " · Señales " + str.tostring(nSig)
     lbl := label.new(bar_index, high, txt, style = label.style_label_lower_left, color = color.new(color.black, 10), textcolor = color.white, size = tSz)
+
+// ----- Resultados también en la LÍNEA DE ESTADO (arriba, junto al nombre) y en la Ventana de datos -----
+// Si las tablas no se ven, mira los números que aparecen al lado de "MGC Mi Fibonacci 5m".
+nTrS = strategy.closedtrades
+plot(strategy.netprofit, "Neto $", color = strategy.netprofit >= 0 ? color.lime : color.red, display = display.status_line + display.data_window)
+plot(nTrS, "Operaciones", color = color.white, display = display.status_line + display.data_window)
+plot(nTrS > 0 ? 100.0 * strategy.wintrades / nTrS : na, "% ganadoras", color = color.white, display = display.status_line + display.data_window)
+plot(strategy.grossloss > 0 ? strategy.grossprofit / strategy.grossloss : na, "Profit factor", color = color.white, display = display.status_line + display.data_window)
