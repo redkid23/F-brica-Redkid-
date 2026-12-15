@@ -134,23 +134,30 @@ def cuadro(i):
     return b.convert('RGB')
 
 def tarjeta_cliente(b, t):
-    """60 café oscuro de la marca, 30 verde menta, 10 verde lima (regla 60-30-10 con sus colores)."""
-    c = CLI['colores']; FON, MEN, LIM = hexrgb(c['fondo_cafe_oscuro']), hexrgb(c['verde_menta']), hexrgb(c['verde_lima'])
+    """Regla 60-30-10 con los colores del cliente: 60 fondo, 30 color de marca (nombre), 10 acento (botón y línea).
+    JSON: empresa, colores{fondo, marca, acento}, subtitulo (opcional), contacto [línea principal, línea secundaria]."""
+    c = CLI['colores']
+    FON = hexrgb(c.get('fondo') or c['fondo_cafe_oscuro']); MEN = hexrgb(c.get('marca') or c['verde_menta']); LIM = hexrgb(c.get('acento') or c['verde_lima'])
     q = ease((t - 30.9) / .7); b.alpha_composite(Image.new('RGBA', (W, H), (*FON, int(205 * q))))
     cx = W // 2 - 20
     q1 = ease((t - 30.9) / .6); dy = (1 - q1) * 40
     texto(b, 'HYDRAULIC CYLINDER', (cx, 150 + dy), F(ANTON, 92), TINTA, q1, 'ma')
     texto(b, 'REPAIR & REBUILD', (cx, 255 + dy), F(ANTON, 92), LIM, q1, 'ma')
     q2 = ease((t - 31.3) / .6); dy = (1 - q2) * 40
-    for k, pal in enumerate(CLI['empresa'].split()):
-        texto(b, pal, (cx, 880 + k * 104 + dy), F(ANTON, 96), MEN, q2, 'mm')
+    pal = CLI['empresa'].split(); y0 = 1192 - len(pal) * 104
+    for k, p_ in enumerate(pal):
+        texto(b, p_, (cx, y0 + k * 104 + dy), F(ANTON, 96), MEN, q2, 'mm')
     caja(b, (cx - 150, 1158 + dy, cx + 150, 1162 + dy), 2, fill=(*LIM, 255), a=q2)
-    texto(b, '& FORKLIFT MAINTENANCE', (cx, 1205 + dy), F(SEMI, 32), TINTA, q2, 'mm', False)
+    sub = CLI.get('subtitulo', '& FORKLIFT MAINTENANCE')
+    if sub: texto(b, sub, (cx, 1205 + dy), F(SEMI, 32), TINTA, q2, 'mm', False)
     q3 = ease((t - 31.8) / .6); dy = (1 - q3) * 40
+    oscuro = sum(LIM) > 380
     caja(b, (cx - 220, 1262 + dy, cx + 220, 1362 + dy), 50, fill=(*LIM, 255), a=q3)
-    texto(b, 'GET A QUOTE', (cx, 1312 + dy), F(BLACK, 46), (30, 26, 22), q3, 'mm', False)
-    texto(b, (CLI['principal']['etiqueta'] + ' ' + CLI['principal']['numero']) if 'principal' in CLI else 'Office ' + CLI['telefonos']['office'], (cx, 1425 + dy), F(BLACK, 40), TINTA, q3, 'mm', False)
-    texto(b, CLI['email'], (cx, 1482 + dy), F(SEMI, 30), MEN, q3, 'mm', False)
+    texto(b, 'GET A QUOTE', (cx, 1312 + dy), F(BLACK, 46), (30, 26, 22) if oscuro else TINTA, q3, 'mm', False)
+    if 'contacto' in CLI: l1, l2 = (CLI['contacto'] + ['', ''])[:2]
+    else: l1 = (CLI['principal']['etiqueta'] + ' ' + CLI['principal']['numero']) if 'principal' in CLI else 'Office ' + CLI['telefonos']['office']; l2 = CLI.get('email', '')
+    if l1: texto(b, l1, (cx, 1425 + dy), F(BLACK, 40), TINTA, q3, 'mm', False)
+    if l2: texto(b, l2, (cx, 1482 + dy), F(SEMI, 30), MEN, q3, 'mm', False)
 
 if __name__ == '__main__':
     if SAL.endswith('.jpg'):                           # revisión rápida: --desde = segundo del cuadro
