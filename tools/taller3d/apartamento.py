@@ -9,6 +9,7 @@ from mathutils import Vector
 a = argparse.ArgumentParser()
 a.add_argument('--modo', default='real'); a.add_argument('--res', type=int, default=1600); a.add_argument('--muestras', type=int, default=96)
 a.add_argument('--alto', type=int, default=0); a.add_argument('--salida', default='')
+a.add_argument('--animar', action='store_true'); a.add_argument('--frames', default='')   # recorrido: 300 cuadros a 24 fps
 A = a.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
 RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SAL = A.salida or os.path.join(RAIZ, 'out', 'apartamento', A.modo + '.jpg')
@@ -68,7 +69,7 @@ else:
            'marmol': marmol('marmol'), 'marmol_n': marmol('marmol_n', '#24262a', '#6b6f75'), 'nogal': mat('nogal', '#4a3020', .45, coat=.2),
            'roble': mat('roble', '#b08458', .45), 'tela': mat('tela', '#e9e4da', .95), 'tela2': mat('tela2', '#cfc6b8', .95),
            'agua': mat('agua', '#2f8f8a', .9), 'blanco': mat('blanco', '#f6f5f2', .6), 'cama': mat('cama', '#f2efe9', .9),
-           'gris_tela': mat('gris_tela', '#8b8c8e', .95), 'hoja': mat('hoja', '#3f6b3a', .7), 'hoja2': mat('hoja2', '#577f45', .7),
+           'gris_tela': mat('gris_tela', '#8b8c8e', .95), 'hoja': mat('hoja', '#3f6b3a', .7), 'hoja2': mat('hoja2', '#577f45', .7), 'tronco': mat('tronco', '#7a6650', .9),
            'maceta': mat('maceta', '#d8d2c8', .7), 'laton': mat('laton', '#c9a46a', .3, .9),
            'luz': mat('luz', '#fff1d6', .5, emis='#ffd9a0', fuerza=6.), 'tv': mat('tv', '#0b0c0e', .15, .2),
            'arte1': mat('arte1', '#2f8f8a', .8), 'arte2': mat('arte2', '#e2c9a6', .8)}
@@ -203,6 +204,26 @@ for x in (11.4, 13.2):
 caja(.45, .45, .4, 12.3, -.95, 0, M('roble'), .02)
 planta(14.5, -1.4, .9); planta(.5, -1.4, .9); planta(7.5, -1.4, .7)
 caja(2.2, .9, .4, 4.0, -.95, 0, M('tela'), .05); caja(2.2, .2, .4, 4.0, -1.35, .4, M('tela'), .05)
+# ---------- detalles ----------
+def palma(x, y, h=3.2, s=1.):
+    for i in range(6): cil(.11 - i * .008, h / 6 + .02, x + .04 * i * s, y, i * h / 6, M('tronco') if not GRIS else M())
+    for k in range(9):
+        ang = k * 2 * math.pi / 9; dx, dy = math.cos(ang), math.sin(ang)
+        o = bola(.5, x + .24 * s + dx * .75, y + dy * .75, h + .05 - .25 * (k % 2), M('hoja' if k % 2 else 'hoja2'), (1.7, .28, .05))
+        o.rotation_euler = (0, math.radians(18), ang)
+cil(.35, .45, 14.3, -1.3, 0, M('maceta')); palma(14.3, -1.3, 3.0)
+cil(.35, .45, .7, -1.3, 0, M('maceta')); palma(.7, -1.3, 2.6)
+caja(5.6, .02, .62, 11.4, 8.42, .93, M('marmol'), 0)                                  # salpicadero de mármol
+for i in range(12): caja(.06, .2, 2.1, 7.95, 1.35 + i * .2, .4, M('roble'), 0)       # listones de madera tras la TV
+caja(.03, 1.3, .9, .1, 4.6, 1.3, M('arte2'), 0); caja(.03, .8, .9, .1, 6.0, 1.3, M('arte1'), 0)   # cuadros sala
+cil(.02, 1.6, 13.3, 4.65, 0, M('laton')); cil(.22, .3, 13.3, 4.65, 1.5, M('luz'))                    # lámpara de pie
+caja(.36, 1.4, 1.9, .2, 3.6, 0, M('nogal'), .01)                                       # librero
+for j in range(4):
+    for i in range(5): caja(.24, .05 + .02 * (i % 2), .26 + .04 * (i % 3), .22, 3.05 + i * .1 + j * .03, .25 + j * .42, M('agua' if (i + j) % 4 == 0 else 'tela2' if i % 2 else 'nogal'), 0)
+caja(.5, .35, .08, 10.4, 2.5, .36, M('agua'), .01); caja(.4, .3, .05, 10.45, 2.5, .44, M('tela2'), .01)  # libros en la mesa
+cil(.12, .3, 11.6, 6.3, .96, M('blanco')); bola(.16, 11.6, 6.3, 1.32, M('hoja2'), (1, 1, .8))           # florero en la isla
+cil(.2, .06, 4.3, 5.6, .79, M('blanco'))                                                # frutero comedor
+caja(1.0, .12, .5, 9.0, 4.45, .55, M('agua'), .02)                                      # manta sobre el sofá
 # ---------- mundo, luces y cámara ----------
 W = bpy.data.worlds.new('m'); S.world = W; W.use_nodes = True; bg = W.node_tree.nodes['Background']
 if GRIS:
@@ -222,18 +243,39 @@ else:
     try: ar.visible_camera = False
     except Exception: pass
 cam_d = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', cam_d); S.collection.objects.link(cam); S.camera = cam
-cam_d.lens = 33; cam.location = (21.5, -12.5, 23.5)
-d = Vector((7.0, 6.3, -.8)) - cam.location; cam.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
-if A.alto and A.alto > A.res:                       # vertical: un poco más lejos para que quepa todo
-    cam_d.lens = 26
+diana = bpy.data.objects.new('diana', None); S.collection.objects.link(diana)
+tr = cam.constraints.new('TRACK_TO'); tr.target = diana; tr.track_axis = 'TRACK_NEGATIVE_Z'; tr.up_axis = 'UP_Y'
+FR = []
+if A.animar:                                    # recorrido: vuelo alrededor y entrada a la sala
+    S.render.fps = 24; S.frame_start, S.frame_end = 1, 300; cam_d.lens = 22
+    claves = [(1, (-7, -15, 25), (7.5, 6.5, 0)), (90, (7.5, -19, 17), (7.5, 5.5, 0)), (180, (21, -10, 11), (8.5, 5.5, 0)),
+              (300, (14.2, -1.2, 4.6), (10.4, 5.6, .7))]
+    for f, loc, mira in claves:
+        cam.location = loc; diana.location = mira
+        cam.keyframe_insert('location', frame=f); diana.keyframe_insert('location', frame=f)
+    S.cycles.max_bounces = 4
+    f0, f1 = (map(int, A.frames.split('-')) if '-' in A.frames else (int(A.frames),) * 2) if A.frames else (1, 300)
+    FR = list(range(f0, f1 + 1))
+else:
+    cam_d.lens = 38; cam.location = (21.5, -12.5, 23.5); diana.location = (7.2, 5.6, -.6)
+    if A.alto and A.alto > A.res: cam_d.lens = 28
 R.film_transparent = True; R.image_settings.file_format = 'PNG'; R.image_settings.color_mode = 'RGBA'
-os.makedirs(os.path.dirname(SAL), exist_ok=True); R.filepath = SAL
-PNG = os.path.splitext(SAL)[0] + '.png'; R.filepath = PNG
-bpy.ops.render.render(write_still=True)
-# fondo: blanco de estudio (gris) o azul noche con viñeta (real), compuesto con PIL
 from PIL import Image, ImageDraw, ImageFilter
-im = Image.open(PNG).convert('RGBA'); w, h = im.size
-c0, c1 = ((246, 246, 244), (226, 227, 228)) if GRIS else ((40, 60, 96), (9, 15, 28))
-fondo = Image.new('RGB', (w, h), c1); m = Image.new('L', (w, h), 0); ImageDraw.Draw(m).ellipse((-w * .15, -h * .25, w * 1.15, h * 1.25), fill=255)
-fondo.paste(Image.new('RGB', (w, h), c0), (0, 0), m.filter(ImageFilter.GaussianBlur(w // 5)))
-fondo = fondo.convert('RGBA'); fondo.alpha_composite(im); fondo.convert('RGB').save(SAL, quality=93); os.remove(PNG); print('listo', SAL)
+def fondo_de(w, h):
+    c0, c1 = ((246, 246, 244), (226, 227, 228)) if GRIS else ((40, 60, 96), (9, 15, 28))
+    f = Image.new('RGB', (w, h), c1); m = Image.new('L', (w, h), 0); ImageDraw.Draw(m).ellipse((-w * .15, -h * .25, w * 1.15, h * 1.25), fill=255)
+    f.paste(Image.new('RGB', (w, h), c0), (0, 0), m.filter(ImageFilter.GaussianBlur(w // 5))); return f.convert('RGBA')
+def componer(png, jpg, fondo):
+    im = Image.open(png).convert('RGBA'); f = fondo.copy(); f.alpha_composite(im); f.convert('RGB').save(jpg, quality=93); os.remove(png)
+if A.animar:
+    carpeta = A.salida or os.path.join(RAIZ, 'out', 'apartamento', 'recorrido'); os.makedirs(carpeta, exist_ok=True)
+    fondo = fondo_de(R.resolution_x, R.resolution_y)
+    for f in FR:
+        jpg = os.path.join(carpeta, f'f_{f:04d}.jpg')
+        if os.path.exists(jpg): continue
+        S.frame_set(f); png = os.path.join(carpeta, f'f_{f:04d}.png'); R.filepath = png
+        bpy.ops.render.render(write_still=True); componer(png, jpg, fondo); print('cuadro', f, flush=True)
+    print('listo', carpeta)
+else:
+    os.makedirs(os.path.dirname(SAL), exist_ok=True); PNG = os.path.splitext(SAL)[0] + '.png'; R.filepath = PNG
+    bpy.ops.render.render(write_still=True); componer(PNG, SAL, fondo_de(R.resolution_x, R.resolution_y)); print('listo', SAL)
