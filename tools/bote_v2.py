@@ -64,7 +64,8 @@ def seleccion(c, k, x, y, w, h, etiqueta):              # "brillo": resplandor s
     if k > .25:                                                         # etiqueta: texto arena con línea turquesa (sin recuadro)
         b = a * ease((k - .25) / .15); fE = ImageFont.truetype(ANTON, 58); tw = d.textlength(etiqueta, font=fE)
         ex = max(60, min(cx - tw / 2, 940 - tw)); ey = max(470, cy - ry - 90)
-        d.text((ex + 3, ey + 4), etiqueta, font=fE, fill=(0, 0, 0, int(140 * b))); d.text((ex, ey), etiqueta, font=fE, fill=(*ARENA, int(255 * b)))
+        for ox, oy in ((3, 4), (0, 3), (4, 0), (2, 6)): d.text((ex + ox, ey + oy), etiqueta, font=fE, fill=(0, 0, 0, int(120 * b)))
+        d.text((ex, ey), etiqueta, font=fE, fill=(*ARENA, int(255 * b)))
         d.rounded_rectangle((ex, ey + 74, ex + tw * ease((k - .3) / .2), ey + 80), 3, fill=(*TURQ, int(255 * b)))
     c.alpha_composite(capa)
 def luz(c, k):                                            # destello cálido que cruza de izquierda a derecha
