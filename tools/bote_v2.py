@@ -1,0 +1,116 @@
+# Anuncio corto de 3 tomas con "acercamientos con enfoque" (estilo reel de referencia) → 1080x1920.
+#   python3 tools/bote_v2.py plan.json salida.mp4
+# plan.json: {"ambiente": "pista.mp3", "contacto": "...", "fin": {"l1","l2","sub"},
+#   "tomas": [{"clip": "a.mp4", "dur": 3.4, "rapido": 0.35, "punch": [2.9, 0.23, 0.45], "enfoque": false,
+#              "clics": [4.2, 4.9], "t1": "BOAT REPAIR", "t2": "FORT LAUDERDALE"}, ...]}
+#  textos: [[inicio, fin, grande, chico], ...] en segundos globales · desde: segundo del clip donde empieza la toma
+#  rapido: fracción inicial del clip que se pasa a 1.4x · punch: [segundo dentro de la toma, x, y] (0-1) del objetivo
+# Textos fuera de la zona de botones (abajo ~330 px, derecha ~140 px). 60-30-10: azul marino · arena · turquesa.
+import sys, os, json, subprocess
+import numpy as np
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
+PLAN, SAL = json.load(open(sys.argv[1])), sys.argv[2]
+W, H, FPS, FIN = 1080, 1920, 24, 3.4
+RAIZ = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
+ANTON = os.path.join(RAIZ, 'out', 'blender', 'Anton.ttf'); SEMI = '/usr/share/fonts/opentype/inter/Inter-SemiBold.otf'
+TURQ, ARENA, MARINO, GRIS = (38, 198, 206), (244, 238, 226), (8, 22, 40), (196, 210, 224)
+fA, fB, fS, fC = ImageFont.truetype(ANTON, 108), ImageFont.truetype(ANTON, 60), ImageFont.truetype(SEMI, 38), ImageFont.truetype(SEMI, 26)
+CX = 500
+
+def ease(x): x = min(1, max(0, x)); return 1 - 2 ** (-10 * x) if x < 1 else 1
+def suave(x): x = min(1, max(0, x)); return x * x * (3 - 2 * x)
+def cuadros(ruta):
+    p = subprocess.run(['ffmpeg', '-v', 'error', '-i', ruta, '-vf', f'fps={FPS},scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H}',
+                        '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True).stdout
+    return np.frombuffer(p, np.uint8).reshape(-1, H, W, 3)
+def zoom(im, z, cx, cy):
+    if z <= 1.001: return im
+    w, h = W / z, H / z; x0 = min(max(cx * W - w / 2, 0), W - w); y0 = min(max(cy * H - h / 2, 0), H - h)
+    return im.resize((W, H), Image.LANCZOS, box=(x0, y0, x0 + w, y0 + h))
+def texto(c, s, y, f, col, a):
+    if a <= 0 or not s: return
+    capa = Image.new('RGBA', c.size, (0, 0, 0, 0)); d = ImageDraw.Draw(capa)
+    d.text((CX + 3, y + 4), s, font=f, fill=(0, 0, 0, int(150 * a)), anchor='mm'); d.text((CX, y), s, font=f, fill=(*col, int(255 * a)), anchor='mm')
+    c.alpha_composite(capa)
+def chip(c, a):
+    if a <= 0: return
+    capa = Image.new('RGBA', c.size, (0, 0, 0, 0)); d = ImageDraw.Draw(capa)
+    w = d.textlength('SAMPLE', font=fC) + 44; d.rounded_rectangle((60, 92, 60 + w, 146), 27, fill=(*MARINO, int(200 * a)))
+    d.text((60 + w / 2, 119), 'SAMPLE', font=fC, fill=(*ARENA, int(255 * a)), anchor='mm'); c.alpha_composite(capa)
+_g = np.zeros((H, W), np.uint8); _g[:640] = np.linspace(150, 0, 640)[:, None].astype(np.uint8)
+SOMBRA = Image.new('RGBA', (W, H), (0, 0, 0, 0)); SOMBRA.putalpha(Image.fromarray(_g))
+_x = np.linspace(0, 1, W)[None, :]; _y = np.linspace(0, 1, H)[:, None]
+def luz(c, k):                                            # destello cálido que cruza de izquierda a derecha
+    if not 0 < k < 1: return
+    m = np.exp(-((_x - (-0.3 + 1.6 * k)) ** 2) / 0.05 - ((_y - 0.35) ** 2) / 0.4) * 0.22 * np.sin(np.pi * k)
+    a = np.asarray(c.convert('RGB')).astype(np.float32) / 255; leak = np.array([1.0, 0.62, 0.25])[None, None, :]
+    out = 1 - (1 - a) * (1 - m[..., None] * leak)          # modo "pantalla"
+    c.paste(Image.fromarray((out * 255).astype(np.uint8)).convert('RGBA'))
+
+# ---- toma por toma: índice de origen con rampa de velocidad ----
+TOMAS = PLAN['tomas']; inicio, t0 = [], 0.0
+for tm in TOMAS: inicio.append(t0); t0 += tm['dur']
+CUERPO = t0; TOT = CUERPO + FIN; NT = int(round(TOT * FPS))
+FR = [cuadros(tm['clip']) for tm in TOMAS]
+def origen(tm, u, n):                                     # segundos de salida → cuadro del clip
+    a = tm.get('rapido', 0) * tm['dur'] / 1.4; s = 1.4 * u if u < a else 1.4 * a + (u - a)
+    return min(int((s + tm.get('desde', 0)) * FPS), n - 1)
+ultimo = None
+def cuadro(i):
+    global ultimo
+    t = i / FPS
+    if t < CUERPO:
+        k = max(j for j in range(len(TOMAS)) if inicio[j] <= t + 1e-6); tm = TOMAS[k]; u = t - inicio[k]
+        im = Image.fromarray(FR[k][origen(tm, u, len(FR[k]))])
+        if tm.get('punch'):
+            tp, px, py = tm['punch']; im = zoom(im, 1 + 0.12 * ease((u - tp) / .35), px, py)
+        if tm.get('enfoque') and u < .5: im = im.filter(ImageFilter.GaussianBlur(8 * (1 - ease(u / .5))))
+        resta = tm['dur'] - u
+        if resta < 2.5 / FPS and k < len(TOMAS) - 1:          # barrido de movimiento en los 2 cuadros antes del corte
+            a = np.asarray(im).astype(np.float32); a = sum(np.roll(a, s, axis=1) for s in range(-12, 13, 4)) / 7; im = Image.fromarray(a.astype(np.uint8))
+        ultimo = im; im = im.convert('RGBA'); im.alpha_composite(SOMBRA)
+        for a0, a1, g, c in PLAN.get('textos', []):         # títulos en tiempo global (no cruzan cortes)
+            texto(im, g, 300, fA, ARENA, ease((t - a0) / .4) * (1 - ease((t - a1) / .35))); texto(im, c, 410, fB, TURQ, ease((t - a0 - .2) / .4) * (1 - ease((t - a1) / .35)))
+    else:                                                 # tarjeta final: último cuadro congelado con zoom lento
+        u = t - CUERPO; im = zoom(ultimo, 1 + .04 * suave(u / FIN), .5, .45).convert('RGBA'); luz(im, u / .45)
+        q = ease(u / .6); im.alpha_composite(Image.new('RGBA', (W, H), (*MARINO, int(192 * q))))
+        f = PLAN['fin']
+        texto(im, f['l1'], 680, ImageFont.truetype(ANTON, 116), ARENA, ease((u - .3) / .4)); texto(im, f['l2'], 805, ImageFont.truetype(ANTON, 116), TURQ, ease((u - .5) / .4))
+        texto(im, f['sub'], 925, fS, ARENA, ease((u - .8) / .4)); texto(im, PLAN['contacto'], 1440, fS, GRIS, ease((u - 1.1) / .4))
+        if u > FIN - .35: im.alpha_composite(Image.new('RGBA', (W, H), (0, 0, 0, int(255 * ease((u - FIN + .35) / .35)))))
+    chip(im, ease((t - .3) / .5) * (1 - ease((t - CUERPO) / .3)))
+    return np.asarray(im.convert('RGB'))
+
+# ---- sonido: ambiente que "respira" con cada toma + barridos, golpe suave y clics de herramienta ----
+SR = 48000; n = int(TOT * SR); tt = np.arange(n) / SR
+amb = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', PLAN['ambiente'], '-af', 'silenceremove=start_periods=1:start_threshold=-45dB',
+                                    '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2)
+if len(amb) < n: amb = np.concatenate([amb, amb[:n - len(amb)]])
+amb = amb[:n] / (np.abs(amb).max() + 1e-6) * .6
+env = np.ones(n)
+for j, tm in enumerate(TOMAS):
+    m = (tt >= inicio[j]) & (tt < inicio[j] + tm['dur']); x = (tt[m] - inicio[j]) / tm['dur']
+    base = .45 + .12 * j; env[m] = base + (1 - base) * x ** 1.6     # cada toma entra más baja y sube al acercarse
+m = tt >= CUERPO; u = tt[m] - CUERPO; env[m] = np.minimum(1, (FIN - u) / 1.2)
+fx = np.zeros(n); rng = np.random.default_rng(7)
+def poner(seg, t):
+    a = int(t * SR); b = min(n, a + len(seg));
+    if a < n: fx[max(a, 0):b] += seg[max(0, -a):b - a]
+ruido = rng.standard_normal(int(.3 * SR)); ruido = np.convolve(ruido, np.ones(40) / 40, 'same')
+barrido = ruido * np.sin(np.pi * np.linspace(0, 1, len(ruido))) ** 2 * .35
+for j in range(1, len(TOMAS)): poner(barrido, inicio[j] - .25)
+for j, tm in enumerate(TOMAS):
+    if tm.get('punch'):
+        s = np.arange(int(.5 * SR)) / SR; poner(.25 * np.sin(2 * np.pi * 60 * s) * np.exp(-s * 9), inicio[j] + tm['punch'][0])
+    for c in tm.get('clics', []):
+        s = np.arange(int(.035 * SR)) / SR; clic = rng.standard_normal(len(s)) * np.exp(-s * 160) * .18
+        for r in range(3): poner(clic, inicio[j] + c + r * .07)
+mez = amb * env[:, None] + fx[:, None]
+wav = os.path.splitext(SAL)[0] + '.wav'
+subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'loudnorm=I=-17:TP=-2,alimiter=limit=0.8',
+                '-ar', str(SR), wav], input=mez.astype(np.float32).tobytes(), check=True)
+ff = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', wav,
+                       '-vf', 'colorbalance=rs=.03:bs=-.03:rh=.04:bh=-.04,noise=alls=5:allf=t,vignette=angle=PI/6',
+                       '-af', 'volume=-3.5dB', '-c:v', 'libx264', '-crf', '27', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', SAL], stdin=subprocess.PIPE)
+for i in range(NT): ff.stdin.write(cuadro(i).tobytes())
+ff.stdin.close(); ff.wait(); os.remove(wav); print('listo', SAL, f'{TOT:.1f}s')
