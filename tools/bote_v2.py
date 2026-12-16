@@ -32,6 +32,9 @@ def zoom(im, z, cx, cy):
     return im.resize((W, H), Image.LANCZOS, box=(x0, y0, x0 + w, y0 + h))
 def texto(c, s, y, f, col, a):
     if a <= 0 or not s: return
+    halo = Image.new('RGBA', c.size, (0, 0, 0, 0))           # halo oscuro difuminado: se lee aunque el fondo brille
+    ImageDraw.Draw(halo).text((CX, y + 4), s, font=f, fill=(0, 0, 0, int(PLAN.get('halo', 170) * a)), anchor='mm', stroke_width=8)
+    c.alpha_composite(halo.filter(ImageFilter.GaussianBlur(14)))
     capa = Image.new('RGBA', c.size, (0, 0, 0, 0)); d = ImageDraw.Draw(capa)
     d.text((CX + 3, y + 4), s, font=f, fill=(0, 0, 0, int(150 * a)), anchor='mm'); d.text((CX, y), s, font=f, fill=(*col, int(255 * a)), anchor='mm')
     c.alpha_composite(capa)

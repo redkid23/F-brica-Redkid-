@@ -5,6 +5,8 @@
 - Fotos de detalle listas sin usar (manos con llave, hélice al atardecer) para una versión 3.
 - Lista de 10 talleres de botes y paquete del primero (video con su nombre, carta, propuesta y mensajes) en `out/ventas/botes/` (no se sube).
 - Envío programado: jueves 17-dic 8:00 am (mensaje de texto) y, si no responden, martes 5-ene 8:00 am (segunda oportunidad). Hay recordatorios; enviar solo con "envíalo". Evitar del 22-dic al 2-ene.
+- Muestras para 2 talleres más (motor/hélice con "40 years", y pulido de casco espejo) con carta, propuesta y mensajes, en `out/ventas/botes/`. Precio solo en la propuesta, nunca en el mensaje.
+- **Respaldo permanente** (privado, no en git): artifact "Archivo RedKid Media" (https://claude.ai/artifact/7rkVoAzrp66SVqb4emZA7d), con videos, PDFs y mensajes de todos los clientes. Se arma con un script en el scratchpad que copia a `out/archivo/`.
 - Talleres hidráulicos: 2 correos enviados el 2026-12-15; seguimiento en 2–3 días; a uno le falta el correo. Esperando respuesta del primer cliente.
 
 ## Cliente: taller de cilindros hidráulicos (todo en inglés)
