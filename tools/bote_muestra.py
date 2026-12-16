@@ -62,7 +62,7 @@ TOT = (N + FIN) / FPS; d1 = len(A) / FPS; fu = FUNDE / FPS
 wav = os.path.splitext(SAL)[0] + '.wav'
 FIN_A = f'apad,atrim=0:{TOT},afade=t=in:d=0.3,afade=t=out:st={TOT - 1.6}:d=1.6,loudnorm=I=-16:TP=-1.5'
 MUSICA = arg('--musica', None)
-if MUSICA: ent, fil = ['-i', MUSICA], f'[0:a]silenceremove=start_periods=1:start_threshold=-45dB,aresample=48000,{FIN_A},alimiter=limit=0.85[o]'
+if MUSICA: ent, fil = ['-i', MUSICA], f'[0:a]silenceremove=start_periods=1:start_threshold=-45dB,aresample=48000,{FIN_A},alimiter=limit=0.85,volume=-2.5dB[o]'
 else: ent, fil = ['-i', C1, '-i', C2], (f'[0:a]aresample=44100,atrim=0:{d1}[a];[1:a]aresample=44100[b];[a][b]acrossfade=d={fu}[ab];[ab]{FIN_A}[o]')
 subprocess.run(['ffmpeg', '-y', '-v', 'error', *ent, '-filter_complex', fil, '-map', '[o]', '-ac', '2', '-ar', '48000', wav], check=True)
 ff = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', wav,
