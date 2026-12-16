@@ -12,6 +12,17 @@ Cuando el creador dé una regla nueva, **agrégala aquí** en la sección que to
 - La IA hace el movimiento suave; en edición se agregan el acercamiento rápido (máx. 1.12–1.20x), el enfoque que se aclara, los cortes y los textos.
 - Cortar antes de que la IA deforme manos o herramientas (revisar los últimos 0.5 s de cada clip).
 
+- **Una sola toma continua** cuando se pueda (2026-12-16): la cámara no corta en medio; sigue bajando/avanzando por la misma escena.
+- **Estilo "tour" (2026-12-16):** el video recorre el producto como una visita guiada, parada por parada
+  (ej. bote: motor → detalles del trabajo → hélice → casco). En cada parada aparece un **marcador de selección** (esquinas que se cierran y fijan)
+  con una etiqueta corta en inglés (ENGINE, PROPELLER, HULL...) y un "tic" suave. Mostrar lo bonito: brillo del metal, reflejos, acabado.
+  Sirve igual para otros negocios (otro motor, otro producto): se cambian las paradas, la idea es la misma. Herramienta: `selecciones` en `tools/bote_v2.py`.
+- Darle "picante": rampas de velocidad (rápido entre paradas, lento en lo importante), acercamiento rápido con golpe suave, destello de sol.
+
+## Colores (siempre, en todos los videos)
+- **Regla 60-30-10 obligatoria** en todo lo que se agrega: 60% neutro (azul marino/oscuro), 30% arena/blanco, 10% acento (turquesa en marinas).
+  Marcadores, etiquetas, letreros y tarjeta final usan solo esa paleta; el acento va en una sola palabra o detalle por letrero.
+
 ## Sonido (2026-12-16)
 - **Nada de música tropical o infantil.** Para marinas, playa y negocios de Florida: **ambiente de atardecer** (olas, aves, fondo suave sin ritmo).
 - El sonido **sube cada vez que la cámara se acerca** (cada toma entra más baja y crece) y baja un poco en cada corte.

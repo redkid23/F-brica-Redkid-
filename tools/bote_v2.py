@@ -4,6 +4,7 @@
 #   "tomas": [{"clip": "a.mp4", "dur": 3.4, "rapido": 0.35, "punch": [2.9, 0.23, 0.45], "enfoque": false,
 #              "clics": [4.2, 4.9], "t1": "BOAT REPAIR", "t2": "FORT LAUDERDALE"}, ...]}
 #  textos: [[inicio, fin, grande, chico], ...] en segundos globales · desde: segundo del clip donde empieza la toma
+#  selecciones: [[ini, fin, x, y, ancho, alto, "ETIQUETA"], ...] (0-1) efecto de fijar objetivo
 #  rampa: [[seg, velocidad], ...] dentro de la toma · destellos: [seg global, ...]
 #  rapido: fracción inicial del clip que se pasa a 1.4x · punch: [segundo dentro de la toma, x, y] (0-1) del objetivo
 # Textos fuera de la zona de botones (abajo ~330 px, derecha ~140 px). 60-30-10: azul marino · arena · turquesa.
@@ -41,6 +42,20 @@ def chip(c, a):
 _g = np.zeros((H, W), np.uint8); _g[:640] = np.linspace(150, 0, 640)[:, None].astype(np.uint8)
 SOMBRA = Image.new('RGBA', (W, H), (0, 0, 0, 0)); SOMBRA.putalpha(Image.fromarray(_g))
 _x = np.linspace(0, 1, W)[None, :]; _y = np.linspace(0, 1, H)[:, None]
+def seleccion(c, k, x, y, w, h, etiqueta):              # esquinas turquesa que se cierran y "fijan" el objetivo
+    if k <= 0 or k >= 1: return
+    entra, sale = ease(k / .35), 1 - ease((k - .82) / .18); a = entra * sale
+    abre = 1 + .6 * (1 - entra); cx, cy = x * W, y * H; hw, hh = w * W / 2 * abre, h * H / 2 * abre
+    capa = Image.new('RGBA', c.size, (0, 0, 0, 0)); d = ImageDraw.Draw(capa); L = min(hw, hh) * .45; col = (*TURQ, int(255 * a))
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            px, py = cx + sx * hw, cy + sy * hh
+            d.line([(px, py), (px - sx * L, py)], fill=col, width=6); d.line([(px, py), (px, py - sy * L)], fill=col, width=6)
+    if k > .3:                                            # punto central y etiqueta al fijar
+        b = a * ease((k - .3) / .15); d.ellipse((cx - 7, cy - 7, cx + 7, cy + 7), fill=(*TURQ, int(230 * b)))
+        tw = d.textlength(etiqueta, font=fC) + 36; ex, ey = min(cx - hw, 940 - tw), cy - hh - 62
+        d.rounded_rectangle((ex, ey, ex + tw, ey + 46), 23, fill=(*MARINO, int(210 * b))); d.text((ex + tw / 2, ey + 23), etiqueta, font=fC, fill=(*ARENA, int(255 * b)), anchor='mm')
+    c.alpha_composite(capa)
 def luz(c, k):                                            # destello cálido que cruza de izquierda a derecha
     if not 0 < k < 1: return
     m = np.exp(-((_x - (-0.3 + 1.6 * k)) ** 2) / 0.05 - ((_y - 0.35) ** 2) / 0.4) * 0.22 * np.sin(np.pi * k)
@@ -78,6 +93,7 @@ def cuadro(i):
         ultimo = im; im = im.convert('RGBA')
         for td in PLAN.get('destellos', []): luz(im, (t - td) / .6)   # destello cálido de sol
         im.alpha_composite(SOMBRA)
+        for s0, s1, sx_, sy_, sw, sh, et in PLAN.get('selecciones', []): seleccion(im, (t - s0) / (s1 - s0), sx_, sy_, sw, sh, et)
         for a0, a1, g, c in PLAN.get('textos', []):         # títulos en tiempo global (no cruzan cortes)
             texto(im, g, 300, fA, ARENA, ease((t - a0) / .4) * (1 - ease((t - a1) / .35))); texto(im, c, 410, fB, TURQ, ease((t - a0 - .2) / .4) * (1 - ease((t - a1) / .35)))
     else:                                                 # tarjeta final: último cuadro congelado con zoom lento
@@ -111,6 +127,9 @@ for j in range(1, len(TOMAS)): poner(barrido, inicio[j] - .25)
 for j, tm in enumerate(TOMAS):
     if tm.get('punch'):
         s = np.arange(int(.5 * SR)) / SR; poner(.08 * np.sin(2 * np.pi * 60 * s) * np.exp(-s * 9), inicio[j] + tm['punch'][0])
+for s0, s1, *_ in PLAN.get('selecciones', []):            # "tic" suave al fijar cada objetivo
+    s = np.arange(int(.12 * SR)) / SR; poner(.12 * np.sin(2 * np.pi * 1760 * s) * np.exp(-s * 45), s0 + .3 * (s1 - s0))
+for j, tm in enumerate(TOMAS):
     for c in tm.get('clics', []):
         s = np.arange(int(.035 * SR)) / SR; clic = rng.standard_normal(len(s)) * np.exp(-s * 160) * .07
         for r in range(3): poner(clic, inicio[j] + c + r * .07)
