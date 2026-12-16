@@ -51,3 +51,7 @@ Cuando el creador dé una regla nueva, **agrégala aquí** en la sección que to
 - **Oferta de inicio (botes, desde 2026-12-16):** primer video real GRATIS, sin compromiso; si sigue, plan Basic $450/mes. Se configura en la propuesta con textos precio, precio_sub, oferta, items, bonus, planes_titulo.
 - Hablar con el creador en español; todo lo que ve el cliente, en inglés.
 - El repositorio es **público**: aquí no van teléfonos, correos ni datos de clientes (eso vive en `out/`, que no se sube).
+
+## Gancho y sonidos reales (2026-12-16)
+- Todo video abre con un **gancho**: ~0.9 s del mejor momento y un "rebobinado" rápido (desenfoque vertical + whoosh suave) al inicio. Plan: `gancho`.
+- **Sonidos reales** de Epidemic Sound vía Higgsfield (search_sound_effects / download_sound_effect): herramienta del oficio (pulidora, llave de trinquete) + agua del muelle, debajo del ambiente. Plan: `sfx`. La licencia pide **una descarga por pista y por video** (nunca reusar el archivo de otro video). Se guardan en `out/sfx/<cliente>/`.

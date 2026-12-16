@@ -8,6 +8,8 @@
 #  zooms: [[ini, fin, x, y, factor], ...] entra rápido, se queda y sale suave (sin cortar)
 #  rampa: [[seg, velocidad], ...] dentro de la toma · destellos: [seg global, ...]
 #  rapido: fracción inicial del clip que se pasa a 1.4x · punch: [segundo dentro de la toma, x, y] (0-1) del objetivo
+#  gancho: {"en": seg, "dur": 0.9, "x": .5, "y": .5, "sonido": "rebobinar.mp3"} abre con el mejor momento y "rebobina" al inicio
+#  sfx: [{"archivo": "x.mp3", "ini": seg, "fin": seg, "vol": .3, "desde": 0}, ...] sonidos reales (tiempos del cuerpo, sin el gancho)
 # Textos fuera de la zona de botones (abajo ~330 px, derecha ~140 px). 60-30-10: azul marino · arena · turquesa.
 import sys, os, json, subprocess
 import numpy as np
@@ -81,7 +83,9 @@ def luz(c, k):                                            # destello cálido que
 # ---- toma por toma: índice de origen con rampa de velocidad ----
 TOMAS = PLAN['tomas']; inicio, t0 = [], 0.0
 for tm in TOMAS: inicio.append(t0); t0 += tm['dur']
-CUERPO = t0; TOT = CUERPO + FIN; NT = int(round(TOT * FPS))
+CUERPO = t0; TOT = CUERPO + FIN
+GCH = PLAN.get('gancho'); GD, GR = (GCH['dur'], .4) if GCH else (0, 0); G = GD + GR
+NT = int(round((TOT + G) * FPS))
 FR = [cuadros(tm['clip']) for tm in TOMAS]
 def origen(tm, u, n):                                     # segundos de salida → cuadro del clip
     if tm.get('rampa'):                                   # rampa: [[desde_seg_salida, velocidad], ...] (acelera entre puntos, frena en lo importante)
@@ -93,9 +97,23 @@ def origen(tm, u, n):                                     # segundos de salida �
     a = tm.get('rapido', 0) * tm['dur'] / 1.4; s = 1.4 * u if u < a else 1.4 * a + (u - a)
     return min(int((s + tm.get('desde', 0)) * FPS), n - 1)
 ultimo = None
+def crudo(t):                                            # cuadro del clip en el tiempo t del cuerpo, sin efectos
+    k = max(j for j in range(len(TOMAS)) if inicio[j] <= t + 1e-6); tm = TOMAS[k]
+    return Image.fromarray(FR[k][origen(tm, t - inicio[k], len(FR[k]))])
 def cuadro(i):
-    global ultimo
     t = i / FPS
+    if t < G:                                             # gancho: el mejor momento primero y luego "rebobina" al inicio
+        en, gx, gy = GCH['en'], GCH.get('x', .5), GCH.get('y', .5)
+        if t < GD:
+            q = t / GD; im = zoom(crudo(en + .5 * q), 1.04 + .1 * suave(q), gx, gy).convert('RGBA'); luz(im, q)
+        else:
+            q = suave((t - GD) / GR); im = zoom(crudo(en * (1 - q)), 1.12 - .12 * q, gx, gy)
+            a = np.asarray(im).astype(np.float32); a = sum(np.roll(a, d, axis=0) for d in range(-30, 31, 10)) / 7
+            im = Image.fromarray(np.clip(a * (1 + .25 * np.sin(np.pi * q)), 0, 255).astype(np.uint8)).convert('RGBA')
+        chip(im, 1); return np.asarray(im.convert('RGB'))
+    return cuerpo(t - G)
+def cuerpo(t):
+    global ultimo
     if t < CUERPO:
         k = max(j for j in range(len(TOMAS)) if inicio[j] <= t + 1e-6); tm = TOMAS[k]; u = t - inicio[k]
         im = Image.fromarray(FR[k][origen(tm, u, len(FR[k]))])
@@ -121,19 +139,20 @@ def cuadro(i):
         texto(im, f['l1'], 680, ImageFont.truetype(ANTON, 116), ARENA, ease((u - .3) / .4)); texto(im, f['l2'], 805, ImageFont.truetype(ANTON, 116), TURQ, ease((u - .5) / .4))
         texto(im, f['sub'], 925, fS, ARENA, ease((u - .8) / .4)); texto(im, PLAN['contacto'], 1440, fS, GRIS, ease((u - 1.1) / .4))
         if u > FIN - .35: im.alpha_composite(Image.new('RGBA', (W, H), (0, 0, 0, int(255 * ease((u - FIN + .35) / .35)))))
-    chip(im, ease((t - .3) / .5) * (1 - ease((t - CUERPO) / .3)))
+    chip(im, (1 if G else ease((t - .3) / .5)) * (1 - ease((t - CUERPO) / .3)))
     return np.asarray(im.convert('RGB'))
 
 # ---- sonido: ambiente que "respira" con cada toma + barridos, golpe suave y clics de herramienta ----
 SR = 48000; n = int(TOT * SR); tt = np.arange(n) / SR
 amb = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', PLAN['ambiente'], '-af', 'silenceremove=start_periods=1:start_threshold=-45dB,dynaudnorm=f=150:g=15',
                                     '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2)
+if G: amb = amb[int(3 * SR):]                            # con gancho el ambiente entra ya lleno (sin su fade-in)
 if len(amb) < n: amb = np.concatenate([amb, amb[:n - len(amb)]])
 amb = amb[:n] / (np.abs(amb).max() + 1e-6) * .6
 env = np.ones(n)
 for j, tm in enumerate(TOMAS):
     m = (tt >= inicio[j]) & (tt < inicio[j] + tm['dur']); x = (tt[m] - inicio[j]) / tm['dur']
-    base = .3 + .1 * j; env[m] = base + (1 - base) * x ** 1.4       # cada toma entra ~9 dB más baja y sube al acercarse
+    base = (.5 if G else .3) + .1 * j; env[m] = base + (1 - base) * x ** 1.4       # cada toma entra ~9 dB más baja y sube al acercarse
 m = tt >= CUERPO; u = tt[m] - CUERPO; env[m] = np.minimum(1, (FIN - u) / 1.2)
 fx = np.zeros(n); rng = np.random.default_rng(7)
 def poner(seg, t):
@@ -152,11 +171,26 @@ for j, tm in enumerate(TOMAS):
         s = np.arange(int(.035 * SR)) / SR; clic = rng.standard_normal(len(s)) * np.exp(-s * 160) * .07
         for r in range(3): poner(clic, inicio[j] + c + r * .07)
 mez = amb * env[:, None] + fx[:, None]
+def leer(ruta):
+    a = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', ruta, '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2)
+    return a / (np.abs(a).max() + 1e-6)
+for sx in PLAN.get('sfx', []):                             # sonidos reales: agua, pulidora, llave...
+    a = leer(sx['archivo'])[int(sx.get('desde', 0) * SR):]; i0 = int(sx['ini'] * SR); L = min(int((sx['fin'] - sx['ini']) * SR), len(a), n - i0)
+    fd = np.minimum(1, np.minimum(np.arange(L) / (.25 * SR), (L - np.arange(L)) / (.4 * SR)))
+    mez[i0:i0 + L] += a[:L] * (fd * sx.get('vol', .3))[:, None]
+if G:
+    i0 = int(GCH['en'] * SR); L = int(G * SR); hk = mez[i0:i0 + L].copy()   # el ambiente sigue durante el rebobinado (sin hueco)
+    if len(hk) < L: hk = np.concatenate([hk, np.zeros((L - len(hk), 2))])
+    tk = np.arange(L) / SR; r_ = np.clip((tk - (GD - .1)) / (GR + .1), 0, 1); g = np.minimum(1, tk / .04) * (1 - .45 * r_ * r_ * (3 - 2 * r_))
+    hk *= g[:, None]
+    if GCH.get('sonido'):
+        w = leer(GCH['sonido'])[: int((GR + .3) * SR)] * .25; a0 = int((GD - .15) * SR); m_ = min(len(w), len(hk) - a0); hk[a0:a0 + m_] += w[:m_]
+    mez = np.concatenate([hk, mez])
 wav = os.path.splitext(SAL)[0] + '.wav'
 subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '2', '-i', '-', '-af', 'loudnorm=I=-17:TP=-2,alimiter=limit=0.8',
                 '-ar', str(SR), wav], input=mez.astype(np.float32).tobytes(), check=True)
 ff = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', wav,
                        '-vf', 'colorbalance=rs=.03:bs=-.03:rh=.04:bh=-.04,noise=alls=5:allf=t,vignette=angle=PI/6',
-                       '-af', 'volume=-3.5dB', '-c:v', 'libx264', '-crf', '27', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', SAL], stdin=subprocess.PIPE)
+                       '-af', 'volume=-2.3dB' if G else 'volume=-3.5dB', '-c:v', 'libx264', '-crf', '27', '-preset', 'slow', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '128k', '-shortest', '-movflags', '+faststart', SAL], stdin=subprocess.PIPE)
 for i in range(NT): ff.stdin.write(cuadro(i).tobytes())
-ff.stdin.close(); ff.wait(); os.remove(wav); print('listo', SAL, f'{TOT:.1f}s')
+ff.stdin.close(); ff.wait(); os.remove(wav); print('listo', SAL, f'{TOT + G:.1f}s')
