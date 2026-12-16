@@ -3,7 +3,8 @@
 ## Nuevo rubro: talleres de botes (2026-12-16)
 - Muestra hecha con Higgsfield (`tools/bote_v2.py` + plan JSON): acercamientos con enfoque, ambiente de atardecer, etiqueta "SAMPLE". Los videos viven en `out/bote/` (no se suben).
 - Fotos de detalle listas sin usar (manos con llave, hélice al atardecer) para una versión 3.
-- Siguiente: buscar talleres de botes en Fort Lauderdale y preparar correos con la muestra (enviar solo con "envíalo").
+- Lista de 10 talleres de botes y paquete del primero (video con su nombre, carta, propuesta y mensajes) en `out/ventas/botes/` (no se sube).
+- Envío programado: jueves 17-dic 8:00 am (mensaje de texto) y, si no responden, martes 5-ene 8:00 am (segunda oportunidad). Hay recordatorios; enviar solo con "envíalo". Evitar del 22-dic al 2-ene.
 - Talleres hidráulicos: 2 correos enviados el 2026-12-15; seguimiento en 2–3 días; a uno le falta el correo. Esperando respuesta del primer cliente.
 
 ## Cliente: taller de cilindros hidráulicos (todo en inglés)
