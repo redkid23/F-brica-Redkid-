@@ -40,7 +40,7 @@ def cuadro(i):
     else: f = B[min(i - len(A) + FUNDE, len(B) - 1)]
     im = Image.fromarray(f).convert('RGBA'); t = i / FPS
     im.alpha_composite(SOMBRA)                            # degradado oscuro arriba para que los títulos se lean
-    chip(im, 'SAMPLE · AI VIDEO', ease((t - .3) / .5) * (1 - ease((i - N + 8) / 8)))
+    chip(im, 'SAMPLE', ease((t - .3) / .5) * (1 - ease((i - N + 8) / 8)))
     if t < 3.6:                                           # título del primer clip
         sal = 1 - ease((t - 3.1) / .5)
         texto(im, 'BOAT REPAIR', 300, fA, ARENA, ease((t + .05) / .3) * sal); texto(im, 'FORT LAUDERDALE', 410, fB, TURQ, ease((t - .5) / .6) * sal)
@@ -62,7 +62,10 @@ TOT = (N + FIN) / FPS; d1 = len(A) / FPS; fu = FUNDE / FPS
 wav = os.path.splitext(SAL)[0] + '.wav'
 FIN_A = f'apad,atrim=0:{TOT},afade=t=in:d=0.3,afade=t=out:st={TOT - 1.6}:d=1.6,loudnorm=I=-16:TP=-1.5'
 MUSICA = arg('--musica', None)
-if MUSICA: ent, fil = ['-i', MUSICA], f'[0:a]silenceremove=start_periods=1:start_threshold=-45dB,aresample=48000,{FIN_A},alimiter=limit=0.85,volume=-2.5dB[o]'
+# el sonido sube mientras la cámara se acerca en cada toma y vuelve a bajar en el corte
+d2 = len(B) / FPS
+OLA = (f"volume='if(lt(t,{d1}),0.35+0.65*t/{d1},if(lt(t,{d1 + d2}),0.45+0.55*(t-{d1})/{d2},1))':eval=frame")
+if MUSICA: ent, fil = ['-i', MUSICA], f'[0:a]silenceremove=start_periods=1:start_threshold=-45dB,aresample=48000,{FIN_A},{OLA},alimiter=limit=0.85,volume=-2.5dB[o]'
 else: ent, fil = ['-i', C1, '-i', C2], (f'[0:a]aresample=44100,atrim=0:{d1}[a];[1:a]aresample=44100[b];[a][b]acrossfade=d={fu}[ab];[ab]{FIN_A}[o]')
 subprocess.run(['ffmpeg', '-y', '-v', 'error', *ent, '-filter_complex', fil, '-map', '[o]', '-ac', '2', '-ar', '48000', wav], check=True)
 ff = subprocess.Popen(['ffmpeg', '-y', '-v', 'error', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-r', str(FPS), '-i', '-', '-i', wav,
