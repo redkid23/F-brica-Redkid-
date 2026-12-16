@@ -83,14 +83,14 @@ def cuadro(i):
 
 # ---- sonido: ambiente que "respira" con cada toma + barridos, golpe suave y clics de herramienta ----
 SR = 48000; n = int(TOT * SR); tt = np.arange(n) / SR
-amb = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', PLAN['ambiente'], '-af', 'silenceremove=start_periods=1:start_threshold=-45dB',
+amb = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', PLAN['ambiente'], '-af', 'silenceremove=start_periods=1:start_threshold=-45dB,dynaudnorm=f=150:g=15',
                                     '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).reshape(-1, 2)
 if len(amb) < n: amb = np.concatenate([amb, amb[:n - len(amb)]])
 amb = amb[:n] / (np.abs(amb).max() + 1e-6) * .6
 env = np.ones(n)
 for j, tm in enumerate(TOMAS):
     m = (tt >= inicio[j]) & (tt < inicio[j] + tm['dur']); x = (tt[m] - inicio[j]) / tm['dur']
-    base = .45 + .12 * j; env[m] = base + (1 - base) * x ** 1.6     # cada toma entra más baja y sube al acercarse
+    base = .3 + .1 * j; env[m] = base + (1 - base) * x ** 1.4       # cada toma entra ~9 dB más baja y sube al acercarse
 m = tt >= CUERPO; u = tt[m] - CUERPO; env[m] = np.minimum(1, (FIN - u) / 1.2)
 fx = np.zeros(n); rng = np.random.default_rng(7)
 def poner(seg, t):
@@ -101,9 +101,9 @@ barrido = ruido * np.sin(np.pi * np.linspace(0, 1, len(ruido))) ** 2 * .35
 for j in range(1, len(TOMAS)): poner(barrido, inicio[j] - .25)
 for j, tm in enumerate(TOMAS):
     if tm.get('punch'):
-        s = np.arange(int(.5 * SR)) / SR; poner(.25 * np.sin(2 * np.pi * 60 * s) * np.exp(-s * 9), inicio[j] + tm['punch'][0])
+        s = np.arange(int(.5 * SR)) / SR; poner(.08 * np.sin(2 * np.pi * 60 * s) * np.exp(-s * 9), inicio[j] + tm['punch'][0])
     for c in tm.get('clics', []):
-        s = np.arange(int(.035 * SR)) / SR; clic = rng.standard_normal(len(s)) * np.exp(-s * 160) * .18
+        s = np.arange(int(.035 * SR)) / SR; clic = rng.standard_normal(len(s)) * np.exp(-s * 160) * .07
         for r in range(3): poner(clic, inicio[j] + c + r * .07)
 mez = amb * env[:, None] + fx[:, None]
 wav = os.path.splitext(SAL)[0] + '.wav'
