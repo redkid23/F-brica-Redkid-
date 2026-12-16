@@ -7,6 +7,7 @@
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const [cfgPath, imgDir, outPdf] = process.argv.slice(2);
 const C = JSON.parse(fs.readFileSync(cfgPath, 'utf8')), ROOT = path.resolve(__dirname, '..');
+const T = (k, d) => (C.textos && C.textos[k]) || d;   // textos por rubro (por defecto: talleres hidráulicos)
 const url = p => 'file://' + path.resolve(p);
 const img = n => url(path.join(imgDir, n));
 const check = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
@@ -61,16 +62,16 @@ ${C.lang === 'en' ? `<section class="page">
   <div class="hero">
     <div class="brand"><span>PROFESSIONAL VIDEO PROPOSAL</span><span>${C.fecha}</span></div>
     <h1>Videos that show<br>the quality of <em>your shop</em></h1>
-    <p class="lead">${C.cliente === "your company" ? "Hydraulic cylinder" : "For " + C.cliente + ": hydraulic cylinder"} repair and maintenance videos, ready for social media, your website and Google.</p>
+    <p class="lead">${T('lead', (C.cliente === "your company" ? "Hydraulic cylinder" : "For " + C.cliente + ": hydraulic cylinder") + " repair and maintenance videos, ready for social media, your website and Google.")}</p>
   </div>
   <div class="samples">
-    <figure><img src="${img('anim0.jpg')}"><figcaption><b>Sample 1 · 3D animation</b>Inside the cylinder: barrel, rod, piston, seals and oil.</figcaption></figure>
-    <figure><img src="${img('anim1.jpg')}"><figcaption><b>Repair process</b>Disassembly, inspection, polish and chrome, new seals and pressure test.</figcaption></figure>
-    <figure><img src="${img(fs.existsSync(path.join(imgDir, 'reel.jpg')) ? 'reel.jpg' : 'anim2.jpg')}"><figcaption><b>Sample 2 · Before and after reel</b>Built from videos of your own shop, shot on a phone.</figcaption></figure>
+    <figure><img src="${img('anim0.jpg')}"><figcaption>${T('cap1', '<b>Sample 1 · 3D animation</b>Inside the cylinder: barrel, rod, piston, seals and oil.')}</figcaption></figure>
+    <figure><img src="${img('anim1.jpg')}"><figcaption>${T('cap2', '<b>Repair process</b>Disassembly, inspection, polish and chrome, new seals and pressure test.')}</figcaption></figure>
+    <figure><img src="${img(fs.existsSync(path.join(imgDir, 'reel.jpg')) ? 'reel.jpg' : 'anim2.jpg')}"><figcaption>${T('cap3', '<b>Sample 2 · Before and after reel</b>Built from videos of your own shop, shot on a phone.')}</figcaption></figure>
   </div>
   <div class="body two">
     <div><h2>Why video</h2>
-      <p>Customers who need a cylinder repaired choose the shop they trust. A video of the cylinder <b>before and after</b> proves the quality of your work better than a text ad.</p>
+      <p>${T('why', 'Customers who need a cylinder repaired choose the shop they trust. A video of the cylinder <b>before and after</b> proves the quality of your work better than a text ad.')}</p>
       <p>Few shops in this industry post videos, so your company stands out from the first month.</p></div>
     <div><h2>What every video includes</h2>
       <ul class="ck">
@@ -87,11 +88,11 @@ ${C.lang === 'en' ? `<section class="page">
     <div class="price">${money(C.precio_inicio)}<small>first month · regular price <s>${money(C.precio_normal)}</s><br>no long-term contract</small></div>
     <div><h3>Starter offer</h3>
       <ul class="ck">
-        <li>${check}<span>4 short reels of 15 to 30 seconds: before and after, repair process and maintenance tips.</span></li>
+        <li>${check}<span>${T('reels', '4 short reels of 15 to 30 seconds: before and after, repair process and maintenance tips.')}</span></li>
         <li>${check}<span>Full editing, your brand on every video, delivered ready to post.</span></li>
         <li>${check}<span>Up to 2 rounds of changes per video.</span></li>
       </ul>
-      <div class="bonus"><b>Bonus:</b> the 3D cylinder animation, customized with your logo and contact info ($500 value), if you confirm by ${C.valida_hasta}.</div></div>
+      <div class="bonus">${T('bonus', '<b>Bonus:</b> the 3D cylinder animation, customized with your logo and contact info ($500 value), if you confirm by ' + C.valida_hasta + '.')}</div></div>
   </div>
   <div class="body">
     <h2>Monthly plans after the first month</h2>
@@ -101,7 +102,7 @@ ${C.lang === 'en' ? `<section class="page">
     <p class="extras">Optional extras: ${C.extras}.</p>
     <div class="two">
       <div><h2>How we work</h2><ol>
-        <li>Your shop records short clips on a phone: the cylinder when it arrives, the process and the result.</li>
+        <li>${T('paso1', 'Your shop records short clips on a phone: the cylinder when it arrives, the process and the result.')}</li>
         <li>You send them by WhatsApp or a shared folder.</li>
         <li>We edit: cuts, captions, music, logo and formats.</li>
         <li>We deliver in 3 to 5 business days, ready to post.</li></ol></div>

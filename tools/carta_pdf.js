@@ -5,6 +5,7 @@
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
 const [cfgPath, outPdf] = process.argv.slice(2);
 const C = JSON.parse(fs.readFileSync(cfgPath, 'utf8')), ROOT = path.resolve(__dirname, '..');
+const T = (k, d) => (C.textos && C.textos[k]) || d;   // textos por rubro (por defecto: talleres hidráulicos)
 const url = p => 'file://' + path.resolve(p);
 const check = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="#ff7a1a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const contacto = [C.remitente, C.telefono, C.correo].filter(Boolean).join(' · ');
@@ -35,17 +36,17 @@ li{display:flex;gap:.1in;align-items:flex-start;margin:.05in 0}li svg{flex:none;
 <div class="logo">REDKID <em>MEDIA</em></div><div class="sub">Videos and 3D animation for repair shops</div></div>
 <div class="body">
 <p>Dear ${C.empresa} team,</p>
-<p>My name is ${C.remitente}. I create short videos and 3D animations for hydraulic and equipment repair shops in South Florida. ${C.gancho}</p>
-<p>Today, most customers look a shop up online before they call. A clear video of how you repair a cylinder shows your quality and builds trust before the first phone call.</p>
-<p>To show you what I mean, <b>I made a free sample video with your company's name on it</b>. It shows the full repair process in one continuous walk through the shop:</p>
+<p>My name is ${C.remitente}. ${T('quien', 'I create short videos and 3D animations for hydraulic and equipment repair shops in South Florida.')} ${C.gancho}</p>
+<p>${T('porque', 'Today, most customers look a shop up online before they call. A clear video of how you repair a cylinder shows your quality and builds trust before the first phone call.')}</p>
+<p>To show you what I mean, <b>I made a free sample video with your company's name on it</b>. ${T('muestra', 'It shows the full repair process in one continuous walk through the shop:')}</p>
 <ul>
-<li>${check}<span>Disassembly, inspection and honing of the barrel</span></li>
-<li>${check}<span>Rod polishing and re-chroming, new seals in the exact size</span></li>
-<li>${check}<span>Reassembly and pressure test with zero leaks, ending with your name and phone</span></li>
+<li>${check}<span>${T('p1', 'Disassembly, inspection and honing of the barrel')}</span></li>
+<li>${check}<span>${T('p2', 'Rod polishing and re-chroming, new seals in the exact size')}</span></li>
+<li>${check}<span>${T('p3', 'Reassembly and pressure test with zero leaks, ending with your name and phone')}</span></li>
 </ul>
 <h2>What's enclosed</h2>
 <ul>
-<li>${check}<span><b>Your sample video</b> (preview version, 34 seconds, vertical for Instagram, Facebook and TikTok).</span></li>
+<li>${check}<span><b>Your sample video</b> ${T('video', '(preview version, 34 seconds, vertical for Instagram, Facebook and TikTok)')}.</span></li>
 <li>${check}<span><b>A short proposal</b> with simple monthly plans and a starter offer.</span></li>
 </ul>
 <div class="box">If you like it, I can deliver the full-quality video and start making regular videos with your own shop's clips. <b>No long-term contract.</b></div>

@@ -43,19 +43,29 @@ def chip(c, a):
 _g = np.zeros((H, W), np.uint8); _g[:640] = np.linspace(150, 0, 640)[:, None].astype(np.uint8)
 SOMBRA = Image.new('RGBA', (W, H), (0, 0, 0, 0)); SOMBRA.putalpha(Image.fromarray(_g))
 _x = np.linspace(0, 1, W)[None, :]; _y = np.linspace(0, 1, H)[:, None]
-def seleccion(c, k, x, y, w, h, etiqueta):              # esquinas turquesa que se cierran y "fijan" el objetivo
+def seleccion(c, k, x, y, w, h, etiqueta):              # "brillo": resplandor suave + destello que barre el objeto + estrellita + etiqueta
     if k <= 0 or k >= 1: return
-    entra, sale = ease(k / .35), 1 - ease((k - .82) / .18); a = entra * sale
-    abre = 1 + .6 * (1 - entra); cx, cy = x * W, y * H; hw, hh = w * W / 2 * abre, h * H / 2 * abre
-    capa = Image.new('RGBA', c.size, (0, 0, 0, 0)); d = ImageDraw.Draw(capa); L = min(hw, hh) * .45; col = (*TURQ, int(255 * a))
-    for sx in (-1, 1):
-        for sy in (-1, 1):
-            px, py = cx + sx * hw, cy + sy * hh
-            d.line([(px, py), (px - sx * L, py)], fill=col, width=6); d.line([(px, py), (px, py - sy * L)], fill=col, width=6)
-    if k > .3:                                            # punto central y etiqueta al fijar
-        b = a * ease((k - .3) / .15); d.ellipse((cx - 7, cy - 7, cx + 7, cy + 7), fill=(*TURQ, int(230 * b)))
-        fE = ImageFont.truetype(SEMI, 36); tw = d.textlength(etiqueta, font=fE) + 48; ex, ey = max(60, min(cx - hw, 940 - tw)), cy - hh - 78
-        d.rounded_rectangle((ex, ey, ex + tw, ey + 60), 30, fill=(*MARINO, int(215 * b))); d.text((ex + tw / 2, ey + 30), etiqueta, font=fE, fill=(*ARENA, int(255 * b)), anchor='mm')
+    a = ease(k / .25) * (1 - ease((k - .8) / .2)); cx, cy = x * W, y * H; rx, ry = w * W / 2, h * H / 2
+    arr = np.asarray(c.convert('RGB')).astype(np.float32) / 255
+    X, Y = np.meshgrid(np.arange(W), np.arange(H)); dx, dy = (X - cx) / rx, (Y - cy) / ry; r2 = dx * dx + dy * dy
+    halo = np.exp(-r2 * 1.6) * .28 * a                                  # resplandor cálido alrededor del objeto
+    pos = -1.4 + 2.8 * suave((k - .1) / .55)                            # banda de luz diagonal que cruza el objeto
+    banda = np.exp(-((dx * .8 + dy * .6 - pos) ** 2) / .025) * np.exp(-r2 * .7) * .55 * (1 - ease((k - .7) / .2))
+    m = (halo + banda)[..., None] * np.array([1.0, .93, .80])[None, None, :]
+    out = 1 - (1 - arr) * (1 - np.clip(m, 0, 1))                       # modo pantalla
+    c.paste(Image.fromarray((out * 255).astype(np.uint8)).convert('RGBA'))
+    capa = Image.new('RGBA', c.size, (0, 0, 0, 0)); d = ImageDraw.Draw(capa)
+    est = ease((k - .3) / .12) * (1 - ease((k - .5) / .25))            # estrellita de 4 puntas donde pasa la luz
+    if est > 0:
+        sx, sy, L = cx + rx * .35, cy - ry * .35, 70 * est
+        g = L * .09; col = (255, 250, 235, int(240 * est))
+        d.polygon([(sx - L, sy), (sx, sy - g), (sx + L, sy), (sx, sy + g)], fill=col); d.polygon([(sx, sy - L), (sx + g, sy), (sx, sy + L), (sx - g, sy)], fill=col)
+        d.ellipse((sx - 9 * est, sy - 9 * est, sx + 9 * est, sy + 9 * est), fill=(255, 255, 255, int(255 * est)))
+    if k > .25:                                                         # etiqueta: texto arena con línea turquesa (sin recuadro)
+        b = a * ease((k - .25) / .15); fE = ImageFont.truetype(ANTON, 58); tw = d.textlength(etiqueta, font=fE)
+        ex = max(60, min(cx - tw / 2, 940 - tw)); ey = max(470, cy - ry - 90)
+        d.text((ex + 3, ey + 4), etiqueta, font=fE, fill=(0, 0, 0, int(140 * b))); d.text((ex, ey), etiqueta, font=fE, fill=(*ARENA, int(255 * b)))
+        d.rounded_rectangle((ex, ey + 74, ex + tw * ease((k - .3) / .2), ey + 80), 3, fill=(*TURQ, int(255 * b)))
     c.alpha_composite(capa)
 def luz(c, k):                                            # destello cálido que cruza de izquierda a derecha
     if not 0 < k < 1: return
@@ -132,7 +142,7 @@ for j, tm in enumerate(TOMAS):
     if tm.get('punch'):
         s = np.arange(int(.5 * SR)) / SR; poner(.08 * np.sin(2 * np.pi * 60 * s) * np.exp(-s * 9), inicio[j] + tm['punch'][0])
 for s0, s1, *_ in PLAN.get('selecciones', []):            # "tic" suave al fijar cada objetivo
-    s = np.arange(int(.12 * SR)) / SR; poner(.12 * np.sin(2 * np.pi * 1760 * s) * np.exp(-s * 45), s0 + .3 * (s1 - s0))
+    s = np.arange(int(.12 * SR)) / SR; poner(.12 * np.sin(2 * np.pi * 1760 * s) * np.exp(-s * 45), s0 + .32 * (s1 - s0))
 for j, tm in enumerate(TOMAS):
     for c in tm.get('clics', []):
         s = np.arange(int(.035 * SR)) / SR; clic = rng.standard_normal(len(s)) * np.exp(-s * 160) * .07
