@@ -1,5 +1,11 @@
 # Pendiente (para seguir en una sesión nueva)
 
+## Nuevo rubro: talleres de botes (2026-12-16)
+- Muestra hecha con Higgsfield (`tools/bote_v2.py` + plan JSON): acercamientos con enfoque, ambiente de atardecer, etiqueta "SAMPLE". Los videos viven en `out/bote/` (no se suben).
+- Fotos de detalle listas sin usar (manos con llave, hélice al atardecer) para una versión 3.
+- Siguiente: buscar talleres de botes en Fort Lauderdale y preparar correos con la muestra (enviar solo con "envíalo").
+- Talleres hidráulicos: 2 correos enviados el 2026-12-15; seguimiento en 2–3 días; a uno le falta el correo. Esperando respuesta del primer cliente.
+
 ## Cliente: taller de cilindros hidráulicos (todo en inglés)
 Entregado en `entregas/cliente-hidraulica/`: animación 3D (38 s), reel antes/después (16 s), cilindro que se arma solo (10 s), propuestas PDF sin teléfono.
 Página web (copia en `sitio/`, teléfono oculto): artifact "RedKid Media" (https://claude.ai/artifact/NutUcJ1Kz3qsWCkUa1tbhh). El creador comparte el enlace.
