@@ -4,6 +4,7 @@
 #   "tomas": [{"clip": "a.mp4", "dur": 3.4, "rapido": 0.35, "punch": [2.9, 0.23, 0.45], "enfoque": false,
 #              "clics": [4.2, 4.9], "t1": "BOAT REPAIR", "t2": "FORT LAUDERDALE"}, ...]}
 #  textos: [[inicio, fin, grande, chico], ...] en segundos globales · desde: segundo del clip donde empieza la toma
+#  rampa: [[seg, velocidad], ...] dentro de la toma · destellos: [seg global, ...]
 #  rapido: fracción inicial del clip que se pasa a 1.4x · punch: [segundo dentro de la toma, x, y] (0-1) del objetivo
 # Textos fuera de la zona de botones (abajo ~330 px, derecha ~140 px). 60-30-10: azul marino · arena · turquesa.
 import sys, os, json, subprocess
@@ -53,6 +54,12 @@ for tm in TOMAS: inicio.append(t0); t0 += tm['dur']
 CUERPO = t0; TOT = CUERPO + FIN; NT = int(round(TOT * FPS))
 FR = [cuadros(tm['clip']) for tm in TOMAS]
 def origen(tm, u, n):                                     # segundos de salida → cuadro del clip
+    if tm.get('rampa'):                                   # rampa: [[desde_seg_salida, velocidad], ...] (acelera entre puntos, frena en lo importante)
+        s, r = 0.0, tm['rampa']
+        for j, (a0, v) in enumerate(r):
+            a1 = r[j + 1][0] if j + 1 < len(r) else 1e9
+            if u > a0: s += (min(u, a1) - a0) * v
+        return min(int((s + tm.get('desde', 0)) * FPS), n - 1)
     a = tm.get('rapido', 0) * tm['dur'] / 1.4; s = 1.4 * u if u < a else 1.4 * a + (u - a)
     return min(int((s + tm.get('desde', 0)) * FPS), n - 1)
 ultimo = None
@@ -68,7 +75,9 @@ def cuadro(i):
         resta = tm['dur'] - u
         if resta < 2.5 / FPS and k < len(TOMAS) - 1:          # barrido de movimiento en los 2 cuadros antes del corte
             a = np.asarray(im).astype(np.float32); a = sum(np.roll(a, s, axis=1) for s in range(-12, 13, 4)) / 7; im = Image.fromarray(a.astype(np.uint8))
-        ultimo = im; im = im.convert('RGBA'); im.alpha_composite(SOMBRA)
+        ultimo = im; im = im.convert('RGBA')
+        for td in PLAN.get('destellos', []): luz(im, (t - td) / .6)   # destello cálido de sol
+        im.alpha_composite(SOMBRA)
         for a0, a1, g, c in PLAN.get('textos', []):         # títulos en tiempo global (no cruzan cortes)
             texto(im, g, 300, fA, ARENA, ease((t - a0) / .4) * (1 - ease((t - a1) / .35))); texto(im, c, 410, fB, TURQ, ease((t - a0 - .2) / .4) * (1 - ease((t - a1) / .35)))
     else:                                                 # tarjeta final: último cuadro congelado con zoom lento
