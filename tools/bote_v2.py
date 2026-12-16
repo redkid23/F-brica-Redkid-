@@ -5,6 +5,7 @@
 #              "clics": [4.2, 4.9], "t1": "BOAT REPAIR", "t2": "FORT LAUDERDALE"}, ...]}
 #  textos: [[inicio, fin, grande, chico], ...] en segundos globales · desde: segundo del clip donde empieza la toma
 #  selecciones: [[ini, fin, x, y, ancho, alto, "ETIQUETA"], ...] (0-1) efecto de fijar objetivo
+#  zooms: [[ini, fin, x, y, factor], ...] entra rápido, se queda y sale suave (sin cortar)
 #  rampa: [[seg, velocidad], ...] dentro de la toma · destellos: [seg global, ...]
 #  rapido: fracción inicial del clip que se pasa a 1.4x · punch: [segundo dentro de la toma, x, y] (0-1) del objetivo
 # Textos fuera de la zona de botones (abajo ~330 px, derecha ~140 px). 60-30-10: azul marino · arena · turquesa.
@@ -53,8 +54,8 @@ def seleccion(c, k, x, y, w, h, etiqueta):              # esquinas turquesa que 
             d.line([(px, py), (px - sx * L, py)], fill=col, width=6); d.line([(px, py), (px, py - sy * L)], fill=col, width=6)
     if k > .3:                                            # punto central y etiqueta al fijar
         b = a * ease((k - .3) / .15); d.ellipse((cx - 7, cy - 7, cx + 7, cy + 7), fill=(*TURQ, int(230 * b)))
-        tw = d.textlength(etiqueta, font=fC) + 36; ex, ey = min(cx - hw, 940 - tw), cy - hh - 62
-        d.rounded_rectangle((ex, ey, ex + tw, ey + 46), 23, fill=(*MARINO, int(210 * b))); d.text((ex + tw / 2, ey + 23), etiqueta, font=fC, fill=(*ARENA, int(255 * b)), anchor='mm')
+        fE = ImageFont.truetype(SEMI, 36); tw = d.textlength(etiqueta, font=fE) + 48; ex, ey = max(60, min(cx - hw, 940 - tw)), cy - hh - 78
+        d.rounded_rectangle((ex, ey, ex + tw, ey + 60), 30, fill=(*MARINO, int(215 * b))); d.text((ex + tw / 2, ey + 30), etiqueta, font=fE, fill=(*ARENA, int(255 * b)), anchor='mm')
     c.alpha_composite(capa)
 def luz(c, k):                                            # destello cálido que cruza de izquierda a derecha
     if not 0 < k < 1: return
@@ -86,6 +87,9 @@ def cuadro(i):
         im = Image.fromarray(FR[k][origen(tm, u, len(FR[k]))])
         if tm.get('punch'):
             tp, px, py = tm['punch']; im = zoom(im, 1 + 0.12 * ease((u - tp) / .35), px, py)
+        for z0, z1, zx, zy, zf in PLAN.get('zooms', []):     # entra con zoom al detalle y vuelve a abrir, sin cortar
+            if z0 <= t <= z1:
+                k = (t - z0) / (z1 - z0); im = zoom(im, 1 + (zf - 1) * (ease(k / .3) if k < .5 else 1 - suave((k - .7) / .3)), zx, zy)
         if tm.get('enfoque') and u < .5: im = im.filter(ImageFilter.GaussianBlur(8 * (1 - ease(u / .5))))
         resta = tm['dur'] - u
         if resta < 2.5 / FPS and k < len(TOMAS) - 1:          # barrido de movimiento en los 2 cuadros antes del corte

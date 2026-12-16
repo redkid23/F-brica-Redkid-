@@ -17,6 +17,8 @@ Cuando el creador dé una regla nueva, **agrégala aquí** en la sección que to
   (ej. bote: motor → detalles del trabajo → hélice → casco). En cada parada aparece un **marcador de selección** (esquinas que se cierran y fijan)
   con una etiqueta corta en inglés (ENGINE, PROPELLER, HULL...) y un "tic" suave. Mostrar lo bonito: brillo del metal, reflejos, acabado.
   Sirve igual para otros negocios (otro motor, otro producto): se cambian las paradas, la idea es la misma. Herramienta: `selecciones` en `tools/bote_v2.py`.
+- **Zoom que entra y sale sin cortar (2026-12-16):** la cámara entra con zoom al detalle (motor brillando, manos), se queda un momento
+  y vuelve a abrir para mostrar el conjunto, todo en la misma toma. Herramienta: `zooms` en `tools/bote_v2.py`.
 - Darle "picante": rampas de velocidad (rápido entre paradas, lento en lo importante), acercamiento rápido con golpe suave, destello de sol.
 
 ## Colores (siempre, en todos los videos)
