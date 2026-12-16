@@ -48,5 +48,6 @@ Cuando el creador dé una regla nueva, **agrégala aquí** en la sección que to
 - Antes de mandar un video al creador, pasarlo por el agente **revisor-video**. Para un video nuevo, pedir plan al agente **director-anuncios**.
 - Correos a clientes: si el creador dice "muéstramelo", **no se envía** hasta que diga "envíalo".
 - **Precios solo en la propuesta (PDF).** Nunca poner precios ni ofertas en el texto del correo, mensaje de texto o seguimiento; ahí solo se dice "the proposal I attached has a starter offer".
+- **Oferta de inicio (botes, desde 2026-12-16):** primer video real GRATIS, sin compromiso; si sigue, plan Basic $450/mes. Se configura en la propuesta con textos precio, precio_sub, oferta, items, bonus, planes_titulo.
 - Hablar con el creador en español; todo lo que ve el cliente, en inglés.
 - El repositorio es **público**: aquí no van teléfonos, correos ni datos de clientes (eso vive en `out/`, que no se sube).

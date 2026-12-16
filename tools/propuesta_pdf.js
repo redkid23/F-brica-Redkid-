@@ -85,17 +85,15 @@ ${C.lang === 'en' ? `<section class="page">
 </section>
 <section class="page"><style>.offer{margin-top:.35in}.cta{margin-top:.2in}th{white-space:nowrap}</style>
   <div class="offer">
-    <div class="price">${money(C.precio_inicio)}<small>first month · regular price <s>${money(C.precio_normal)}</s><br>no long-term contract</small></div>
-    <div><h3>Starter offer</h3>
+    <div class="price">${T('precio', money(C.precio_inicio))}<small>${T('precio_sub', 'first month · regular price <s>' + money(C.precio_normal) + '</s><br>no long-term contract')}</small></div>
+    <div><h3>${T('oferta', 'Starter offer')}</h3>
       <ul class="ck">
-        <li>${check}<span>${T('reels', '4 short reels of 15 to 30 seconds: before and after, repair process and maintenance tips.')}</span></li>
-        <li>${check}<span>Full editing, your brand on every video, delivered ready to post.</span></li>
-        <li>${check}<span>Up to 2 rounds of changes per video.</span></li>
+        ${(C.textos && C.textos.items || [T('reels', '4 short reels of 15 to 30 seconds: before and after, repair process and maintenance tips.'), 'Full editing, your brand on every video, delivered ready to post.', 'Up to 2 rounds of changes per video.']).map(x => `<li>${check}<span>${x}</span></li>`).join('')}
       </ul>
       <div class="bonus">${T('bonus', '<b>Bonus:</b> the 3D cylinder animation, customized with your logo and contact info ($500 value), if you confirm by ' + C.valida_hasta + '.')}</div></div>
   </div>
   <div class="body">
-    <h2>Monthly plans after the first month</h2>
+    <h2>${T('planes_titulo', 'Monthly plans after the first month')}</h2>
     <table><thead><tr><th>Plan</th><th>Per month</th><th>Includes</th></tr></thead><tbody>
       ${C.planes.map(([n, p, d]) => `<tr><td class="n">${n}</td><td class="p">${money(p)}</td><td>${d}</td></tr>`).join('')}
     </tbody></table>
